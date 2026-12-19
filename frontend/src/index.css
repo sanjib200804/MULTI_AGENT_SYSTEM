@@ -530,3 +530,10 @@ html.light .bg-diamond-mesh,
     -ms-overflow-style: none;
     scrollbar-width: none;
 }
+
+/* Magic UI Animated Theme Toggler (View Transitions) */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}

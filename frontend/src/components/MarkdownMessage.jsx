@@ -89,40 +89,51 @@ export default function MarkdownMessage({ content, isUser }) {
                         <del className="line-through text-slate-400">{children}</del>
                     ),
 
-                    // ── Inline & Fenced Code ──────────────────────────────────
-                    code: ({ inline, className, children }) => {
-                        if (inline) {
-                            return (
-                                <code className="px-1.5 py-0.5 rounded-md bg-[#201538] text-purple-200 font-mono text-xs sm:text-[13px] border border-purple-500/30">
-                                    {children}
-                                </code>
-                            );
-                        }
-
-                        // Extract language name from className e.g. "language-python hljs"
-                        const langMatch = className ? className.match(/language-([^\s]+)/) : null;
-                        const lang = langMatch ? langMatch[1] : (className ? className.replace("hljs", "").trim() : "code");
-                        const rawText = extractRawText(children);
+                    // ── Inline & Fenced Code (react-markdown v10 safe) ──────
+                    pre: ({ children }) => {
+                        const codeChild = React.Children.toArray(children)[0];
+                        const codeClassName = codeChild?.props?.className || "";
+                        const codeChildren = codeChild?.props?.children;
+                        const langMatch = codeClassName.match(/language-([^\s]+)/);
+                        const lang = langMatch
+                            ? langMatch[1]
+                            : (codeClassName ? codeClassName.replace("hljs", "").trim() : "code");
+                        const rawText = extractRawText(codeChildren);
 
                         return (
-                            <div className="my-3.5 rounded-xl overflow-hidden border border-purple-500/25 shadow-[0_4px_25px_rgba(0,0,0,0.5),0_0_20px_rgba(168,85,247,0.12)]">
+                            <div className="my-3.5 rounded-xl overflow-hidden border border-slate-700/60 dark:border-purple-500/25 shadow-[0_4px_25px_rgba(0,0,0,0.35)]">
                                 {/* Language label bar */}
                                 <div className="flex items-center justify-between px-4 py-2 bg-[#1a142c] border-b border-purple-500/20">
-                                    <span className="text-[11px] font-bold text-purple-300 uppercase tracking-wider">
+                                    <span className="text-[11px] font-bold text-purple-300 uppercase tracking-wider font-mono">
                                         {lang || "code"}
                                     </span>
                                     <CopyCodeButton text={rawText} />
                                 </div>
                                 {/* Code body with syntax highlighting colors */}
                                 <pre className="overflow-x-auto p-4 bg-[#100c1e] text-purple-100/90 text-xs sm:text-sm font-mono leading-6 whitespace-pre custom-scrollbar">
-                                    <code className={className}>{children}</code>
+                                    {children}
                                 </pre>
                             </div>
                         );
                     },
-
-                    // ── Pre (wraps fenced code, handled in code) ─────────────
-                    pre: ({ children }) => <>{children}</>,
+                    code: ({ className, children, ...rest }) => {
+                        const isBlock = Boolean(className) || String(children).includes("\n");
+                        if (!isBlock) {
+                            return (
+                                <code
+                                    className="px-1.5 py-0.5 rounded-md bg-slate-200/80 text-slate-900 dark:bg-[#201538] dark:text-purple-200 font-mono text-xs sm:text-[13px] border border-slate-300 dark:border-purple-500/30"
+                                    {...rest}
+                                >
+                                    {children}
+                                </code>
+                            );
+                        }
+                        return (
+                            <code className={className} {...rest}>
+                                {children}
+                            </code>
+                        );
+                    },
 
                     // ── Blockquote ───────────────────────────────────────────
                     blockquote: ({ children }) => (

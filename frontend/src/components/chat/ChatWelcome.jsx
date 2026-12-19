@@ -22,11 +22,11 @@ export default function ChatWelcome({ setSelectedAgent, handleSendMessage }) {
       </div>
 
       {/* Main Headline */}
-      <h1 className="text-2xl md:text-3xl font-semibold text-white tracking-tight mb-2 text-center drop-shadow-[0_2px_15px_rgba(255,255,255,0.2)]">
+      <h1 className="text-2xl md:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight mb-2 text-center drop-shadow-sm dark:drop-shadow-[0_2px_15px_rgba(255,255,255,0.2)]">
         Ready to Create Something New?
       </h1>
 
-      <p className="text-xs text-zinc-400 max-w-sm mb-7 leading-relaxed font-normal text-center">
+      <p className="text-xs text-slate-500 dark:text-zinc-400 max-w-sm mb-7 leading-relaxed font-normal text-center">
         Select an agent mode or pick a prompt suggestion to begin.
       </p>
 
@@ -41,20 +41,20 @@ export default function ChatWelcome({ setSelectedAgent, handleSendMessage }) {
                 setSelectedAgent(s.agentId);
                 handleSendMessage(s.label);
               }}
-              className="group flex items-center justify-between rounded-xl border border-white/10 bg-zinc-900/60 hover:bg-zinc-800 p-3 text-left shadow-sm hover:border-white/25 hover:shadow-[0_0_15px_rgba(255,255,255,0.05)] backdrop-blur-sm transition-all duration-200 cursor-pointer"
+              className="group flex items-center justify-between rounded-xl border border-slate-200 dark:border-white/10 bg-white/90 dark:bg-zinc-900/60 hover:bg-slate-100 dark:hover:bg-zinc-800 p-3 text-left shadow-sm hover:border-slate-300 dark:hover:border-white/25 hover:shadow-md dark:hover:shadow-[0_0_15px_rgba(255,255,255,0.05)] backdrop-blur-sm transition-all duration-200 cursor-pointer"
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <Icon size={15} className="text-zinc-400 group-hover:text-white shrink-0 transition-colors" />
+                <Icon size={15} className="text-slate-500 dark:text-zinc-400 group-hover:text-slate-900 dark:group-hover:text-white shrink-0 transition-colors" />
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-zinc-200 group-hover:text-white transition-colors truncate">
+                  <p className="text-xs font-semibold text-slate-800 dark:text-zinc-200 group-hover:text-slate-950 dark:group-hover:text-white transition-colors truncate">
                     {s.label}
                   </p>
-                  <p className="text-[10px] text-zinc-500 font-medium">
+                  <p className="text-[10px] text-slate-500 dark:text-zinc-500 font-medium">
                     {s.desc}
                   </p>
                 </div>
               </div>
-              <ArrowUpRight size={13} className="text-zinc-500 group-hover:text-white transition-colors shrink-0" />
+              <ArrowUpRight size={13} className="text-slate-400 dark:text-zinc-500 group-hover:text-slate-900 dark:group-hover:text-white transition-colors shrink-0" />
             </button>
           );
         })}

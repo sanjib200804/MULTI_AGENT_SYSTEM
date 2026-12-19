@@ -73,6 +73,10 @@ export default function NavBar() {
   const userEmail = user?.email || "";
   const userAvatar = user?.avatar || user?.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(userName)}`;
 
+  if (location.pathname === "/dashboard" || location.pathname === "/chat") {
+    return null;
+  }
+
   return (
     <header
       className={`fixed top-0 left-0 z-50 w-full transition-all duration-300 ${

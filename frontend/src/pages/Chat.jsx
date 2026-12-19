@@ -5,7 +5,6 @@ import { useNavigate } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
 import api from "../utils/axiosIntences";
 import { Sparkles, Menu, PanelLeft } from "lucide-react";
-import ChatWelcome from "../components/chat/ChatWelcome";
 import MessageList from "../components/chat/MessageList";
 import ChatInputDock from "../components/chat/ChatInputDock";
 
@@ -39,6 +38,8 @@ export default function Chat() {
     };
 
     const messagesEndRef = useRef(null);
+    const scrollContainerRef = useRef(null);
+    const shouldAutoScrollRef = useRef(true);
     const fileInputRef   = useRef(null);
     const textareaRef    = useRef(null);
     const agentDockRef   = useRef(null);
@@ -65,10 +66,46 @@ export default function Chat() {
         el.style.height = Math.min(el.scrollHeight, 200) + "px";
     }, [inputMessage]);
 
-    // Scroll to latest message
+    // Scroll to latest message (and keep pinned while TextType / artifacts grow)
+    const scrollToBottom = (behavior = "auto") => {
+        const el = scrollContainerRef.current;
+        if (!el) return;
+        if (behavior === "smooth") {
+            el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+        } else {
+            el.scrollTop = el.scrollHeight;
+        }
+    };
+
     useEffect(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+        if (shouldAutoScrollRef.current) {
+            scrollToBottom("smooth");
+        }
     }, [messages, isThinking]);
+
+    // Observe content height changes (e.g. TextType typing out, images, artifacts)
+    useEffect(() => {
+        const container = scrollContainerRef.current;
+        if (!container || typeof ResizeObserver === "undefined") return;
+
+        const contentEl = container.firstElementChild;
+        if (!contentEl) return;
+
+        const observer = new ResizeObserver(() => {
+            if (shouldAutoScrollRef.current) {
+                scrollToBottom("auto");
+            }
+        });
+        observer.observe(contentEl);
+        return () => observer.disconnect();
+    }, [activeConversationId, messages.length]);
+
+    const handleScroll = () => {
+        const el = scrollContainerRef.current;
+        if (!el) return;
+        const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+        shouldAutoScrollRef.current = distanceFromBottom < 120;
+    };
 
     // Protected Route Verification
     useEffect(() => {
@@ -78,27 +115,33 @@ export default function Chat() {
         }
     }, [user, loading, navigate, setIsAuthModalOpen]);
 
-    // Fetch conversations
+    // Fetch conversations (only when logged-in user ID changes, not on credit refetch)
+    const userId = user?.id;
     useEffect(() => {
-        if (!user) return;
+        if (!userId) return;
         const fetchConversations = async () => {
             try {
                 const response = await api.get("/api/chat/conversations");
                 const data = Array.isArray(response.data) ? response.data : [];
                 setConversations(data);
-                if (data.length > 0) {
-                    setActiveConversationId(data[0].id);
-                }
+                setActiveConversationId((prev) =>
+                    prev && data.some((c) => c.id === prev)
+                        ? prev
+                        : data.length > 0
+                        ? data[0].id
+                        : null
+                );
             } catch (error) {
                 console.error("Error fetching conversations:", error);
             }
         };
         fetchConversations();
-    }, [user]);
+    }, [userId]);
 
     // Fetch messages when conversation changes
     useEffect(() => {
         if (!activeConversationId) return;
+        shouldAutoScrollRef.current = true;
         const fetchMessages = async () => {
             try {
                 const response = await api.get(`/api/chat/conversations/${activeConversationId}/messages`);
@@ -112,12 +155,12 @@ export default function Chat() {
 
     if (loading) {
         return (
-            <div className="flex h-screen w-screen items-center justify-center bg-black text-white">
+            <div className="flex h-screen w-screen items-center justify-center bg-slate-50 dark:bg-black text-slate-900 dark:text-white">
                 <div className="flex flex-col items-center gap-4">
-                    <div className="relative flex size-12 items-center justify-center rounded-2xl bg-white/[0.06] border border-white/20 shadow-[0_0_25px_rgba(255,255,255,0.1)]">
-                        <Sparkles size={22} className="animate-spin text-white" />
+                    <div className="relative flex size-12 items-center justify-center rounded-2xl bg-black/[0.04] dark:bg-white/[0.06] border border-slate-200 dark:border-white/20 shadow-sm dark:shadow-[0_0_25px_rgba(255,255,255,0.1)]">
+                        <Sparkles size={22} className="animate-spin text-slate-900 dark:text-white" />
                     </div>
-                    <p className="text-xs font-semibold text-zinc-400 tracking-widest uppercase animate-pulse">
+                    <p className="text-xs font-semibold text-slate-500 dark:text-zinc-400 tracking-widest uppercase animate-pulse">
                         Initializing Agentra AI…
                     </p>
                 </div>
@@ -135,7 +178,9 @@ export default function Chat() {
             setConversations(prev => [newConv, ...prev]);
             setActiveConversationId(newConv.id);
             setMessages([]);
-            setSidebarOpen(false);
+            if (window.innerWidth < 768) {
+                setSidebarOpen(false);
+            }
         } catch (error) {
             console.error("Error creating conversation:", error);
         }
@@ -204,6 +249,7 @@ export default function Chat() {
         }
 
         const tempMsgId = Date.now().toString();
+        shouldAutoScrollRef.current = true;
         setMessages(prev => [...prev, {
             id: tempMsgId, role: "user", content: trimmed, created_at: new Date().toISOString()
         }]);
@@ -229,7 +275,8 @@ export default function Chat() {
                 content: response.data.answer || response.data.content || "",
                 images: response.data.images || [],
                 artifacts: response.data.artifacts || [],
-                created_at: new Date().toISOString()
+                created_at: new Date().toISOString(),
+                animate: true
             }]);
             refetchUser();
         } catch (error) {
@@ -238,7 +285,8 @@ export default function Chat() {
                 id: (Date.now() + 1).toString(),
                 role: "assistant",
                 content: "Sorry, Agentra encountered an error processing your request. Please try again.",
-                created_at: new Date().toISOString()
+                created_at: new Date().toISOString(),
+                animate: true
             }]);
         } finally {
             setIsThinking(false);
@@ -255,7 +303,7 @@ export default function Chat() {
     const userInitials = (user.fullname || user.displayName || "U").slice(0, 1).toUpperCase();
 
     return (
-        <div className="flex h-screen w-screen bg-black bg-diamond-mesh text-zinc-100 font-sans overflow-hidden pt-16 selection:bg-white/20">
+        <div className="flex h-screen w-screen bg-slate-50 dark:bg-black bg-diamond-mesh text-slate-900 dark:text-zinc-100 font-sans overflow-hidden selection:bg-slate-900/15 dark:selection:bg-white/20">
 
             {/* Sidebar component */}
             <Sidebar
@@ -271,19 +319,19 @@ export default function Chat() {
             />
 
             {/* MAIN CONTENT AREA */}
-            <main className="relative flex flex-1 flex-col h-full overflow-hidden bg-black">
+            <main className="relative flex flex-1 flex-col h-full overflow-hidden bg-slate-50 dark:bg-black transition-colors duration-200">
 
                 {/* Subtle Ambient Monochrome lighting in viewport */}
                 <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
-                    <div className="absolute top-8 left-1/2 -translate-x-1/2 w-[750px] h-[360px] bg-white/[0.02] blur-[140px] pointer-events-none rounded-full" />
-                    <div className="absolute bottom-28 right-12 w-[450px] h-[300px] bg-white/[0.015] blur-[120px] pointer-events-none rounded-full" />
+                    <div className="absolute top-8 left-1/2 -translate-x-1/2 w-[750px] h-[360px] bg-slate-900/[0.03] dark:bg-white/[0.02] blur-[140px] pointer-events-none rounded-full" />
+                    <div className="absolute bottom-28 right-12 w-[450px] h-[300px] bg-slate-900/[0.02] dark:bg-white/[0.015] blur-[120px] pointer-events-none rounded-full" />
                 </div>
 
                 {/* Floating sidebar open button (visible whenever sidebar is hidden) */}
                 {!sidebarOpen && (
                     <button
                         onClick={() => setSidebarOpen(true)}
-                        className="fixed top-20 left-4 z-30 p-2 rounded-xl bg-zinc-950/90 border border-white/20 text-zinc-300 hover:text-white hover:border-white/40 shadow-md backdrop-blur-md transition cursor-pointer"
+                        className="fixed top-4 left-4 z-30 p-2 rounded-xl bg-white/90 dark:bg-zinc-950/90 border border-slate-200 dark:border-white/20 text-slate-600 dark:text-zinc-300 hover:text-black dark:hover:text-white hover:border-slate-400 dark:hover:border-white/40 shadow-md backdrop-blur-md transition cursor-pointer"
                         title="Open Sidebar"
                     >
                         <PanelLeft size={18} />
@@ -291,13 +339,12 @@ export default function Chat() {
                 )}
 
                 {/* Message Viewport */}
-                <div className="flex-1 overflow-y-auto custom-scrollbar">
-                    {messages.length === 0 ? (
-                        <ChatWelcome
-                            setSelectedAgent={setSelectedAgent}
-                            handleSendMessage={handleSendMessage}
-                        />
-                    ) : (
+                <div
+                    ref={scrollContainerRef}
+                    onScroll={handleScroll}
+                    className="flex-1 overflow-y-auto custom-scrollbar"
+                >
+                    {messages.length > 0 && (
                         <MessageList
                             messages={messages}
                             isThinking={isThinking}

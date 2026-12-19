@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   SquarePen,
@@ -6,7 +7,9 @@ import {
   LogOut,
   MessageSquare,
   PanelLeftClose,
+  Coins,
 } from "lucide-react";
+import ThemeToggle from "./ThemeToggle";
 
 export default function Sidebar({
   sidebarOpen,
@@ -20,6 +23,7 @@ export default function Sidebar({
   logout,
 }) {
   const userInitials = (user?.fullname || user?.displayName || user?.name || "U").slice(0, 1).toUpperCase();
+  const userCredits = user?.credits ?? user?.credit ?? 100;
 
   return (
     <>
@@ -31,7 +35,7 @@ export default function Sidebar({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
-            className="fixed inset-0 top-16 z-40 bg-black/60 backdrop-blur-sm md:hidden"
+            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm md:hidden"
             onClick={() => setSidebarOpen(false)}
           />
         )}
@@ -40,20 +44,40 @@ export default function Sidebar({
       {/* SIDEBAR — Controlled toggle on both Desktop and Mobile */}
       <aside
         className={`
-          fixed top-16 bottom-0 left-0 z-40 flex flex-col
+          fixed top-0 bottom-0 left-0 z-40 flex flex-col
           bg-white dark:bg-zinc-950 border-r border-slate-200 dark:border-white/10
-          transition-all duration-200 ease-out md:static md:h-[calc(100vh-4rem)]
+          transition-all duration-200 ease-out md:static md:h-screen
           ${sidebarOpen ? "w-[264px] translate-x-0 shadow-2xl md:shadow-none" : "w-0 -translate-x-full overflow-hidden border-none pointer-events-none"}
         `}
       >
-        {/* Top Header: Hide Sidebar button */}
-        <div className="flex items-center justify-between px-3.5 pt-3.5 pb-1">
-          <span className="text-[11px] font-semibold text-slate-500 dark:text-zinc-400 uppercase tracking-wider">
-            Navigation
-          </span>
+        {/* Top Header: Agentra.AI Brand Logo + Hide Sidebar button */}
+        <div className="flex items-center justify-between px-3.5 pt-3.5 pb-2">
+          <Link
+            to="/"
+            className="flex items-center gap-2.5 group cursor-pointer min-w-0"
+          >
+            <div className="relative flex items-center justify-center size-7 shrink-0">
+              <svg
+                className="w-6 h-6 text-slate-900 dark:text-white drop-shadow-[0_0_8px_rgba(0,0,0,0.12)] dark:drop-shadow-[0_0_8px_rgba(255,255,255,0.45)] transition-transform duration-300 group-hover:scale-105"
+                viewBox="0 0 24 24"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <rect x="2" y="8" width="4.5" height="4.5" rx="2" fill="currentColor" />
+                <rect x="7.5" y="4" width="4.5" height="4.5" rx="2" fill="currentColor" opacity="0.9" />
+                <rect x="7.5" y="12" width="4.5" height="4.5" rx="2" fill="currentColor" opacity="0.9" />
+                <rect x="13" y="8" width="4.5" height="4.5" rx="2" fill="currentColor" opacity="0.8" />
+                <rect x="13" y="16" width="4.5" height="4.5" rx="2" fill="currentColor" opacity="0.8" />
+                <rect x="18.5" y="12" width="4.5" height="4.5" rx="2" fill="currentColor" opacity="0.7" />
+              </svg>
+            </div>
+            <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-white transition-colors truncate">
+              Agentra<span className="text-slate-500 dark:text-zinc-400 font-normal">.AI</span>
+            </span>
+          </Link>
           <button
             onClick={() => setSidebarOpen(false)}
-            className="size-7 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/[0.03] hover:bg-slate-200 dark:hover:bg-white/[0.08] text-slate-700 dark:text-zinc-400 hover:text-black dark:hover:text-white flex items-center justify-center transition cursor-pointer shadow-sm"
+            className="size-7 shrink-0 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/[0.03] hover:bg-slate-200 dark:hover:bg-white/[0.08] text-slate-700 dark:text-zinc-400 hover:text-black dark:hover:text-white flex items-center justify-center transition cursor-pointer shadow-sm"
             title="Hide sidebar"
           >
             <PanelLeftClose size={14} />
@@ -140,6 +164,16 @@ export default function Sidebar({
           )}
         </div>
 
+        {/* Credits & Theme Row */}
+        <div className="flex items-center justify-between px-3.5 py-2 border-t border-slate-200 dark:border-white/[0.08] bg-slate-50/70 dark:bg-zinc-950">
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/[0.04] dark:bg-white/[0.06] border border-black/10 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-zinc-300">
+            <Coins size={13} className="text-slate-700 dark:text-zinc-300" />
+            <span>Credits:</span>
+            <span className="font-bold text-slate-900 dark:text-white">{userCredits}</span>
+          </div>
+          <ThemeToggle />
+        </div>
+
         {/* User Profile Footer */}
         <div className="border-t border-slate-200 dark:border-white/[0.08] p-3 bg-slate-50 dark:bg-zinc-950">
           <div className="flex items-center justify-between px-1">
@@ -148,6 +182,7 @@ export default function Sidebar({
                 <img
                   className="size-7 rounded-lg object-cover shrink-0 border border-slate-200 dark:border-white/10"
                   src={user.avatar || user.photoURL}
+                  referrerPolicy="no-referrer"
                   alt="avatar"
                 />
               ) : (

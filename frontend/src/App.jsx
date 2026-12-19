@@ -5,10 +5,12 @@ import Chat from './pages/Chat'
 import NavBar from './components/NavBar'
 import LenisScroll from './components/LenisScroll'
 import AuthModal from './components/AuthModal'
+import SnowfallBackground from './components/SnowfallBackground'
 
 const App = () => {
   return (
     <>
+      <SnowfallBackground />
       <LenisScroll />
       <AuthModal />
       <NavBar />

@@ -89,7 +89,7 @@ export default function ChatInputDock({
   };
 
   return (
-    <div className="absolute bottom-0 left-0 right-0 pb-3.5 px-4 bg-gradient-to-t from-black/85 via-black/30 to-transparent pt-8 pointer-events-none z-30 backdrop-blur-[1px]">
+    <div className="absolute bottom-0 left-0 right-0 pb-6 px-4 bg-gradient-to-t from-slate-50/95 via-slate-50/50 dark:from-black/85 dark:via-black/30 to-transparent pt-8 pointer-events-none z-30 backdrop-blur-[1px]">
       <div className="max-w-3xl mx-auto pointer-events-auto relative">
         
         {/* Subtle Ambient Monochrome backlight glow behind input card */}
@@ -97,12 +97,12 @@ export default function ChatInputDock({
 
         {/* File Attachment Chip (if file selected) */}
         {selectedFile && (
-          <div className="mb-2.5 inline-flex items-center gap-2 rounded-xl border border-white/20 bg-zinc-900/90 px-3 py-1.5 text-xs text-zinc-200 shadow-md backdrop-blur-md">
-            <Paperclip size={13} className="shrink-0 text-zinc-400" />
+          <div className="mb-2.5 inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-white/20 bg-white/95 dark:bg-zinc-900/90 px-3 py-1.5 text-xs text-slate-700 dark:text-zinc-200 shadow-md backdrop-blur-md">
+            <Paperclip size={13} className="shrink-0 text-slate-500 dark:text-zinc-400" />
             <span className="truncate max-w-[220px] font-medium">{selectedFile.name}</span>
             <button
               onClick={handleRemoveFile}
-              className="ml-1 p-0.5 rounded-full hover:bg-white/10 text-zinc-400 hover:text-red-400 transition cursor-pointer"
+              className="ml-1 p-0.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-slate-500 dark:text-zinc-400 hover:text-red-500 dark:hover:text-red-400 transition cursor-pointer"
               title="Remove file"
             >
               <X size={12} />
@@ -111,7 +111,10 @@ export default function ChatInputDock({
         )}
 
         {/* The Input Card with Light and Dark Theme Glass Effect */}
-        <div className="relative rounded-[22px] border border-black/10 dark:border-white/15 bg-white/90 dark:bg-zinc-950/80 backdrop-blur-2xl shadow-xl dark:shadow-[0_0_30px_rgba(0,0,0,0.8)] focus-within:border-black/30 dark:focus-within:border-white/40 focus-within:shadow-2xl dark:focus-within:shadow-[0_0_25px_rgba(255,255,255,0.1)] transition-all duration-300">
+        <div
+          data-snow-surface="input"
+          className="relative rounded-[22px] border border-black/10 dark:border-white/15 bg-white/90 dark:bg-zinc-950/80 backdrop-blur-2xl shadow-xl dark:shadow-[0_0_30px_rgba(0,0,0,0.8)] focus-within:border-black/30 dark:focus-within:border-white/40 focus-within:shadow-2xl dark:focus-within:shadow-[0_0_25px_rgba(255,255,255,0.1)] transition-all duration-300"
+        >
           
           {/* Top subtle highlight hairline */}
           <div className="absolute inset-x-8 top-0 h-[1px] bg-gradient-to-r from-transparent via-black/10 dark:via-white/20 to-transparent pointer-events-none" />
@@ -245,38 +248,6 @@ export default function ChatInputDock({
                 </div>
               )}
             </div>
-          </div>
-        </div>
-
-        {/* Capability / Agent Quick-Select Pills */}
-        <div
-          ref={agentDockRef}
-          className="mt-3 w-full overflow-x-auto no-scrollbar scroll-smooth py-1.5 px-2"
-        >
-          <div className="flex items-center justify-start sm:justify-center gap-1.5 sm:gap-2 w-max sm:w-full min-w-full sm:min-w-0 px-1">
-            {agentsList.map((agt) => {
-              const Icon = agt.icon;
-              const active = selectedAgent === agt.id;
-              return (
-                <button
-                  key={agt.id}
-                  onClick={() => setSelectedAgent(agt.id)}
-                  className={`group flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium tracking-wide transition-all duration-200 shrink-0 whitespace-nowrap select-none cursor-pointer border ${
-                    active
-                      ? "bg-black text-white dark:bg-white dark:text-black font-bold border-black dark:border-white shadow-sm dark:shadow-[0_0_15px_rgba(255,255,255,0.2)]"
-                      : "bg-white/80 dark:bg-zinc-900/70 hover:bg-white dark:hover:bg-zinc-800 text-slate-600 dark:text-zinc-400 hover:text-black dark:hover:text-white border-slate-200 dark:border-white/10 hover:border-slate-400 dark:hover:border-white/25 backdrop-blur-md shadow-sm"
-                  }`}
-                >
-                  <Icon
-                    size={13}
-                    className={`transition-colors duration-200 shrink-0 ${
-                      active ? "text-white dark:text-black" : "text-slate-500 dark:text-zinc-400 group-hover:text-black dark:group-hover:text-white"
-                    }`}
-                  />
-                  <span>{agt.name}</span>
-                </button>
-              );
-            })}
           </div>
         </div>
 

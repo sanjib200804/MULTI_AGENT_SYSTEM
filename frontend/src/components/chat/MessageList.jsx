@@ -1,7 +1,10 @@
-import React from "react";
-import { Bot, Copy, Check } from "lucide-react";
+import React, { useState, useCallback } from "react";
+import { Copy, Check } from "lucide-react";
 import MarkdownMessage from "../MarkdownMessage";
 import ArtifactRenderer from "./ArtifactRenderer";
+import ShinyText from "../ShinyText";
+import TextType from "../TextType";
+import { useThemeContext } from "../../context/ThemeContext";
 
 export default function MessageList({
   messages,
@@ -11,6 +14,13 @@ export default function MessageList({
   handleCopy,
   messagesEndRef,
 }) {
+  const { theme } = useThemeContext();
+  const [typedIds, setTypedIds] = useState({});
+
+  const markTyped = useCallback((id) => {
+    setTypedIds((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
+  }, []);
+
   return (
     <div className="max-w-3xl mx-auto w-full px-4 py-6 space-y-6 pb-44">
       {messages.map((msg) => {
@@ -28,13 +38,6 @@ export default function MessageList({
             key={msg.id}
             className={`flex gap-3 ${isUser ? "justify-end" : "justify-start"}`}
           >
-            {/* AI Avatar */}
-            {!isUser && (
-              <div className="flex size-7 shrink-0 mt-0.5 items-center justify-center rounded-lg bg-zinc-800 text-white text-xs font-bold shadow-sm border border-white/20">
-                <Bot size={14} />
-              </div>
-            )}
-
             <div
               className={`group flex flex-col ${
                 isUser ? "items-end" : "items-start"
@@ -42,13 +45,27 @@ export default function MessageList({
             >
               {isUser ? (
                 /* User Message Pill */
-                <div className="rounded-2xl bg-zinc-800/90 border border-white/15 text-zinc-100 px-4 py-2.5 text-sm sm:text-[15px] whitespace-pre-wrap leading-relaxed shadow-sm backdrop-blur-md">
+                <div className="rounded-2xl bg-slate-900 dark:bg-zinc-800/90 border border-slate-800 dark:border-white/15 text-white dark:text-zinc-100 px-4 py-2.5 text-sm sm:text-[15px] whitespace-pre-wrap leading-relaxed shadow-sm backdrop-blur-md">
                   {text}
                 </div>
               ) : (
                 /* Assistant Message Body */
-                <div className="w-full text-sm sm:text-[15px] text-zinc-200 leading-relaxed font-normal">
-                  <MarkdownMessage content={text} isUser={false} />
+                <div className="w-full text-sm sm:text-[15px] text-slate-800 dark:text-zinc-200 leading-relaxed font-normal">
+                  {msg.animate && text && !typedIds[msg.id] && !/```/.test(text) ? (
+                    <TextType
+                      text={text}
+                      as="div"
+                      loop={false}
+                      typingSpeed={12}
+                      showCursor={true}
+                      cursorCharacter="|"
+                      cursorClassName="text-slate-500 dark:text-zinc-400"
+                      className="w-full text-sm sm:text-[15px] text-slate-800 dark:text-zinc-200 leading-relaxed font-normal"
+                      onTypingComplete={() => markTyped(msg.id)}
+                    />
+                  ) : (
+                    <MarkdownMessage content={text} isUser={false} />
+                  )}
 
                   {/* Returned Images Grid */}
                   {msg.images && msg.images.length > 0 && (
@@ -58,7 +75,7 @@ export default function MessageList({
                           key={idx}
                           src={img}
                           alt="Generated output"
-                          className="rounded-xl border border-white/15 max-h-48 w-full object-cover shadow-sm"
+                          className="rounded-xl border border-slate-200 dark:border-white/15 max-h-48 w-full object-cover shadow-sm"
                         />
                       ))}
                     </div>
@@ -75,18 +92,18 @@ export default function MessageList({
                   isUser ? "flex-row-reverse" : ""
                 }`}
               >
-                <span className="text-[10px] text-zinc-500 font-mono">
+                <span className="text-[10px] text-slate-500 dark:text-zinc-500 font-mono">
                   {timeString}
                 </span>
                 {!isUser && (
                   <button
                     onClick={() => handleCopy(msg.id, text)}
-                    className="flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium text-zinc-400 hover:text-white hover:bg-white/10 rounded transition cursor-pointer"
+                    className="flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 rounded transition cursor-pointer"
                   >
                     {copiedId === msg.id ? (
                       <>
-                        <Check size={10} className="text-white" />
-                        <span className="text-white font-semibold">Copied</span>
+                        <Check size={10} className="text-slate-900 dark:text-white" />
+                        <span className="text-slate-900 dark:text-white font-semibold">Copied</span>
                       </>
                     ) : (
                       <>
@@ -98,26 +115,22 @@ export default function MessageList({
                 )}
               </div>
             </div>
-
-            {/* User Avatar */}
-            {isUser && (
-              <div className="flex size-7 shrink-0 mt-0.5 items-center justify-center rounded-lg bg-zinc-700 border border-white/20 text-xs font-bold text-white shadow-sm">
-                {userInitials}
-              </div>
-            )}
           </div>
         );
       })}
 
       {/* Thinking Indicator */}
       {isThinking && (
-        <div className="flex items-center gap-3">
-          <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-zinc-800 text-white text-xs font-bold border border-white/20 shadow-sm">
-            <Bot size={14} />
-          </div>
-          <div className="flex items-center gap-2 rounded-xl bg-zinc-900/90 border border-white/15 px-4 py-2.5 text-xs text-zinc-300 shadow-sm backdrop-blur-md">
-            <span className="size-2 rounded-full bg-white animate-ping" />
-            <span className="font-mono text-zinc-300 animate-pulse">Agentra is crafting your application…</span>
+        <div className="flex items-center">
+          <div className="flex items-center gap-2 rounded-xl bg-white/90 dark:bg-zinc-900/90 border border-slate-200 dark:border-white/15 px-4 py-2.5 text-xs text-slate-700 dark:text-zinc-300 shadow-sm backdrop-blur-md">
+            <span className="size-2 rounded-full bg-slate-900 dark:bg-white animate-ping" />
+            <ShinyText
+              text="Thinking..."
+              color={theme === "dark" ? "#a1a1aa" : "#71717a"}
+              shineColor={theme === "dark" ? "#ffffff" : "#09090b"}
+              speed={2}
+              className="font-mono"
+            />
           </div>
         </div>
       )}
