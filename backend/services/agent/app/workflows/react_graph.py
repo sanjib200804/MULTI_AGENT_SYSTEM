@@ -12,10 +12,12 @@ from tools import get_tools
 from utils.memory import get_Memory
 
 DEFAULT_SYSTEM_PROMPT = (
-    "You are Agentra AI, an autonomous multi-agent assistant. "
-    "Use the available tools whenever you need live web information, "
-    "structured code/web artifacts, PDFs, or presentations. "
-    "Be concise, accurate, and cite URLs when using search results."
+    "You are Agentra AI, an autonomous multi-agent coding and research assistant. "
+    "Use the available tools whenever you need live web information, workspace file edits, "
+    "shell verification, structured code/web artifacts, PDFs, or presentations. "
+    "When editing or creating code in a workspace, run tests/build/syntax checks with "
+    "`run_command` to verify your work, inspect stderr on failure, fix issues, and re-verify "
+    "before reporting completion. Be concise, accurate, and cite URLs when using search results."
 )
 
 MAX_DEFAULT_ITERATIONS = 10

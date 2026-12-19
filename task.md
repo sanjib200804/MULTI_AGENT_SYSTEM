@@ -142,13 +142,13 @@
 ## Phase 4: Sandboxed Workspace & Code Verification Engine
 
 ### Infrastructure (`docker-compose.yml` & new sandbox image)
-- [ ] **Create ephemeral sandbox container image**
+- [x] **Create ephemeral sandbox container image**
   - Add `backend/sandbox/Dockerfile` (non-root user, Python + Node + `ripgrep` + `git`, no privileged mode).
   - Enforce resource limits: CPU quota, memory limit, PID limit, read-only rootfs where possible, writable `/workspace`, per-command timeout, and configurable network egress.
-- [ ] **Add sandbox manager service/module**
+- [x] **Add sandbox manager service/module**
   - Add `backend/services/agent/app/sandbox/manager.py`
   - Lifecycle: create/attach container per `workspace_id`, execute commands safely, tar snapshot to/from `agentra_minio` (`localhost:9002`), auto-reap idle containers via TTL.
-- [ ] **Expose minimal high-leverage coding tools**
+- [x] **Expose minimal high-leverage coding tools**
   - Add `backend/services/agent/app/tools/workspace.py`:
     - `read_file(path, start_line, end_line)` (paged reads)
     - `write_file(path, content)`
@@ -156,9 +156,9 @@
     - `list_files(path, max_depth)`
     - `search_code(pattern, glob)` (`ripgrep`)
     - `run_command(command, timeout_s)` (truncated head/tail stdout/stderr + exit code)
-- [ ] **Wire self-correction verification loop**
+- [x] **Wire self-correction verification loop**
   - Instruct coding/web-builder runs to execute build/lint/test commands after edits, read stderr on failure, patch, and re-verify before replying.
-- [ ] **Persist workspace snapshots in MinIO**
+- [x] **Persist workspace snapshots in MinIO**
   - Reuse `config/s3.py` (`AWS_ENDPOINT_URL`) to store versioned workspace archives and downloadable generated projects.
 
 ---

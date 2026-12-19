@@ -1,6 +1,7 @@
 from tools.search import web_search
 from tools.artifacts import create_artifact
 from tools.doc_gen import generate_pdf, generate_ppt
+from tools.workspace import WORKSPACE_TOOLS
 
 # Risk tiers used by the permission gate (Phase 6)
 TOOL_RISK_LEVELS: dict[str, str] = {
@@ -8,6 +9,12 @@ TOOL_RISK_LEVELS: dict[str, str] = {
     "create_artifact": "safe",
     "generate_pdf": "safe",
     "generate_ppt": "safe",
+    "read_file": "safe",
+    "list_files": "safe",
+    "search_code": "safe",
+    "write_file": "mutating",
+    "edit_file": "mutating",
+    "run_command": "destructive",
 }
 
 ALL_TOOLS = [
@@ -15,6 +22,7 @@ ALL_TOOLS = [
     create_artifact,
     generate_pdf,
     generate_ppt,
+    *WORKSPACE_TOOLS,
 ]
 
 
