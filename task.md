@@ -105,10 +105,10 @@
 ## Phase 3: True ReAct Tool-Calling Loop & Persistence
 
 ### Backend (`agent` service — `backend/services/agent/`)
-- [ ] **Upgrade `AgentState` to typed structured state**
+- [x] **Upgrade `AgentState` to typed structured state**
   - File: `app/core/state.py`
   - Include: `messages: list[BaseMessage]`, `run_id`, `conversation_id`, `user_id`, `workspace_id`, `tool_ledger: list[ToolEvent]`, `artifacts: list[Artifact]`, `iteration: int`, `max_iterations: int`, `status: str`.
-- [ ] **Refactor specialist agents into typed `@tool` definitions**
+- [x] **Refactor specialist agents into typed `@tool` definitions**
   - Add new directory: `app/tools/`
   - Wrap existing capabilities as JSON-schema tools the LLM can chain dynamically:
     - `app/tools/search.py` (Tavily web search returning structured sources/URLs)
@@ -116,7 +116,7 @@
     - `app/tools/doc_gen.py` (`generate_pdf`, `generate_ppt` uploading to MinIO/S3)
     - `app/tools/image.py` (`generate_image`, `analyze_image`)
     - `app/tools/artifacts.py` (`create_artifact`, `update_artifact` with version numbers)
-- [ ] **Replace single-shot router DAG with bounded ReAct loop**
+- [x] **Replace single-shot router DAG with bounded ReAct loop**
   - File: `app/workflows/graph.py`
   - Bind all active tools via `llm.bind_tools(tools)`.
   - Cycle: `context_builder → model → (has tool_calls?) → permission_gate → tool_executor → model`, terminating on final response or `max_iterations`.
@@ -126,13 +126,13 @@
   - Enable durable pause/resume (required for human-in-the-loop tool approvals and crash recovery).
 
 ### Backend (`chat` service — `backend/services/chat/`)
-- [ ] **Extend database schema for runs, tool calls & artifact versions**
+- [x] **Extend database schema for runs, tool calls & artifact versions**
   - Add models/tables:
     - `agent_runs` (`id`, `conversation_id`, `status`, `model`, `input_tokens`, `output_tokens`, `cost_usd`, `started_at`, `finished_at`)
     - `tool_calls` (`id`, `run_id`, `message_id`, `name`, `args_json`, `result_json`, `status`, `duration_ms`, `created_at`)
     - `artifacts` (`id`, `conversation_id`, `title`, `kind`, `language`, `version`, `storage_key`, `content`, `created_at`)
   - Add migrations (Alembic) instead of relying solely on `Base.metadata.create_all()`.
-- [ ] **Add message edit / regenerate / branch endpoints**
+- [x] **Add message edit / regenerate / branch endpoints**
   - File: `app/routes/chat_router.py`
   - `PATCH /messages/{id}` (edit user message & truncate/branch subsequent turns)
   - `GET /conversations/{id}/artifacts` (list all artifact versions for split-pane viewer)

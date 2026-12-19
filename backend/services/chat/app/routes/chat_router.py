@@ -388,3 +388,79 @@ async def get_messages_by_conversation_id(
     return [MessageResponse.model_validate(m) for m in messages]
 
 
+class UpdateMessageRequest(BaseModel):
+    content: str
+    truncate_after: bool = True
+
+
+@router.patch(
+    "/messages/{message_id}",
+    response_model=MessageResponse
+)
+async def update_message(
+    message_id: UUID,
+    data: UpdateMessageRequest,
+    user_id: UUID = Depends(get_current_user_id),
+    db: Session = Depends(get_db)
+):
+    from app.models.message_model import MessageModel
+
+    service = MessageService(db)
+    try:
+        message = service.get_message(message_id=message_id, user_id=user_id)
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e))
+
+    message.content = data.content
+    if data.truncate_after:
+        db.query(MessageModel).filter(
+            MessageModel.conversation_id == message.conversation_id,
+            MessageModel.created_at > message.created_at,
+        ).delete(synchronize_session=False)
+
+    db.commit()
+    db.refresh(message)
+    return MessageResponse.model_validate(message)
+
+
+@router.get("/conversations/{conversation_id}/artifacts")
+async def get_conversation_artifacts(
+    conversation_id: UUID,
+    user_id: UUID = Depends(get_current_user_id),
+    db: Session = Depends(get_db)
+):
+    from app.models.agent_run_model import ArtifactModel
+
+    conv_service = ConversationService(db)
+    try:
+        conv_service.get_conversation(conversation_id=conversation_id, user_id=user_id)
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e))
+
+    artifacts = (
+        db.query(ArtifactModel)
+        .filter(ArtifactModel.conversation_id == conversation_id)
+        .order_by(ArtifactModel.created_at.desc(), ArtifactModel.version.desc())
+        .all()
+    )
+
+    return [
+        {
+            "id": str(a.id),
+            "conversation_id": str(a.conversation_id),
+            "title": a.title,
+            "kind": a.kind,
+            "language": a.language,
+            "version": a.version,
+            "storage_key": a.storage_key,
+            "content": a.content,
+            "created_at": a.created_at.isoformat() if a.created_at else None,
+        }
+        for a in artifacts
+    ]
+
+

@@ -8,6 +8,7 @@ from app.routes.chat_router import router as chat_router
 from app.database.database import Base, engine
 from app.models.conversation_model import ConversationModel
 from app.models.message_model import MessageModel
+from app.models.agent_run_model import AgentRunModel, ToolCallModel, ArtifactModel
 
 Base.metadata.create_all(bind=engine)
 

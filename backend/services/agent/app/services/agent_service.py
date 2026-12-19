@@ -11,6 +11,18 @@ from core.settings import settings
 from core.telemetry import log_event, new_run_id
 from schemas.events import format_sse
 
+# Only stream live LLM tokens from user-facing prose nodes.
+# Nodes like router, pdf, ppt, vision, and website use the LLM to generate
+# internal JSON/specs before producing their final formatted ai_response.
+STREAMABLE_NODES = {
+    "chat",
+    "coding",
+    "pdfRag",
+    "imageAnalyzer",
+    "model",
+}
+
+
 AGENT_NODE_NAMES = {
     "router",
     "chat",
@@ -22,7 +34,19 @@ AGENT_NODE_NAMES = {
     "pdfRag",
     "website",
     "imageAnalyzer",
+    "context_builder",
+    "model",
+    "tools",
+    "extract_artifacts",
 }
+
+
+def _get_active_graph():
+    mode = (os.getenv("AGENT_MODE") or getattr(settings, "AGENT_MODE", "legacy") or "legacy").strip().lower()
+    if mode == "react":
+        from workflows.react_graph import react_graph
+        return react_graph, True
+    return graph, False
 
 
 def _provider_auth_hint() -> str:
@@ -281,7 +305,14 @@ async def stream_agent(
             "file": file_dict,
         }
 
-        async for event in graph.astream_events(input_state, version="v2"):
+        active_graph, is_react = _get_active_graph()
+        run_config = {"configurable": {"thread_id": conversation_id}} if is_react else None
+        event_stream = (
+            active_graph.astream_events(input_state, config=run_config, version="v2")
+            if is_react
+            else active_graph.astream_events(input_state, version="v2")
+        )
+        async for event in event_stream:
             if is_disconnected and await is_disconnected():
                 cancelled = True
                 log_event(
@@ -310,8 +341,9 @@ async def stream_agent(
                 )
 
             elif ev_type == "on_chat_model_stream":
-                # Never stream internal router classification tokens to the user
-                if langgraph_node == "router":
+                # Only stream user-facing prose nodes; never leak internal
+                # router labels or pdf/ppt/vision/website JSON drafts.
+                if langgraph_node not in STREAMABLE_NODES:
                     continue
                 chunk = (event.get("data") or {}).get("chunk")
                 chunk_content = getattr(chunk, "content", "") if chunk is not None else ""
