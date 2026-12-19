@@ -4,6 +4,7 @@ import MarkdownMessage from "../MarkdownMessage";
 import ArtifactRenderer from "./ArtifactRenderer";
 import ShinyText from "../ShinyText";
 import TextType from "../TextType";
+import ToolCallCard from "./ToolCallCard";
 import { useThemeContext } from "../../context/ThemeContext";
 
 export default function MessageList({
@@ -51,6 +52,13 @@ export default function MessageList({
               ) : (
                 /* Assistant Message Body */
                 <div className="w-full text-sm sm:text-[15px] text-slate-800 dark:text-zinc-200 leading-relaxed font-normal">
+                  {Array.isArray(msg.toolCalls) && msg.toolCalls.length > 0 && (
+                    <div className="mb-2 space-y-1">
+                      {msg.toolCalls.map((tool) => (
+                        <ToolCallCard key={tool.call_id || tool.name} tool={tool} />
+                      ))}
+                    </div>
+                  )}
                   {msg.animate && text && !typedIds[msg.id] && !/```/.test(text) ? (
                     <TextType
                       text={text}

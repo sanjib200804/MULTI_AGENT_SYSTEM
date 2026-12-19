@@ -340,6 +340,39 @@ async def stream_agent(
                     status="running",
                 )
 
+            elif ev_type == "on_tool_start":
+                from tools import get_tool_risk
+
+                tool_call_id = event.get("run_id") or f"{run_id}_{ev_name}_{int(time.perf_counter()*1000)}"
+                node_started_at[tool_call_id] = time.perf_counter()
+                tool_input = (event.get("data") or {}).get("input") or {}
+                yield format_sse(
+                    "tool.call",
+                    call_id=tool_call_id,
+                    name=ev_name,
+                    args=tool_input,
+                    risk=get_tool_risk(ev_name),
+                    status="running",
+                )
+
+            elif ev_type == "on_tool_end":
+                tool_call_id = event.get("run_id") or f"{run_id}_{ev_name}"
+                raw_out = (event.get("data") or {}).get("output")
+                preview = str(getattr(raw_out, "content", raw_out) or "")[:800]
+                duration_ms = round(
+                    (time.perf_counter() - node_started_at.get(tool_call_id, started_at)) * 1000,
+                    1,
+                )
+                ok = '"ok": false' not in preview.lower()
+                yield format_sse(
+                    "tool.result",
+                    call_id=tool_call_id,
+                    name=ev_name,
+                    ok=ok,
+                    preview=preview,
+                    duration_ms=duration_ms,
+                )
+
             elif ev_type == "on_chat_model_stream":
                 # Only stream user-facing prose nodes; never leak internal
                 # router labels or pdf/ppt/vision/website JSON drafts.

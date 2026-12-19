@@ -20,6 +20,17 @@ const NODE_STATUS_LABELS = {
     vision: "Generating image...",
     imageAnalyzer: "Analyzing image...",
     website: "Building web app...",
+    context_builder: "Loading context...",
+    model: "Thinking...",
+    tools: "Running tool...",
+    write_file: "Writing file...",
+    edit_file: "Editing file...",
+    read_file: "Reading file...",
+    search_code: "Searching code...",
+    list_files: "Listing files...",
+    run_command: "Running command...",
+    web_search: "Searching the web...",
+    create_artifact: "Creating artifact...",
 };
 
 export default function Chat() {
@@ -313,10 +324,13 @@ export default function Chat() {
                     content: "",
                     images: [],
                     artifacts: [],
+                    toolCalls: [],
                     streaming: true,
                     created_at: new Date().toISOString(),
                 }]);
             };
+
+            const INTERNAL_GRAPH_NODES = new Set(["router", "context_builder", "model", "tools", "extract_artifacts", "chat"]);
 
             await streamAgent({
                 formData,
@@ -325,6 +339,50 @@ export default function Chat() {
                     if (NODE_STATUS_LABELS[evt.name]) {
                         setThinkingLabel(NODE_STATUS_LABELS[evt.name]);
                     }
+                    if (!INTERNAL_GRAPH_NODES.has(evt.name)) {
+                        ensureAssistantMessage();
+                        setMessages(prev =>
+                            prev.map(m =>
+                                m.id === assistantMsgId
+                                    ? {
+                                          ...m,
+                                          toolCalls: [
+                                              ...(m.toolCalls || []),
+                                              {
+                                                  call_id: evt.call_id,
+                                                  name: evt.name,
+                                                  args: evt.args || {},
+                                                  risk: evt.risk || "safe",
+                                                  status: "running",
+                                              },
+                                          ],
+                                      }
+                                    : m
+                            )
+                        );
+                    }
+                },
+                onToolResult: (evt) => {
+                    if (INTERNAL_GRAPH_NODES.has(evt.name)) return;
+                    setMessages(prev =>
+                        prev.map(m =>
+                            m.id === assistantMsgId
+                                ? {
+                                      ...m,
+                                      toolCalls: (m.toolCalls || []).map(tc =>
+                                          tc.call_id === evt.call_id
+                                              ? {
+                                                    ...tc,
+                                                    status: evt.ok ? "ok" : "error",
+                                                    duration_ms: evt.duration_ms,
+                                                    preview: evt.preview,
+                                                }
+                                              : tc
+                                      ),
+                                  }
+                                : m
+                        )
+                    );
                 },
                 onToken: (delta) => {
                     ensureAssistantMessage();

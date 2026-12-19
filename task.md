@@ -192,7 +192,7 @@
   - Use LangGraph `interrupt()` + Postgres checkpointer so no HTTP coroutine blocks waiting for the user.
 
 ### Frontend (`frontend/src/`)
-- [ ] **Add collapsible Tool Execution Timeline cards**
+- [x] **Add collapsible Tool Execution Timeline cards**
   - Add `components/chat/ToolCallCard.jsx`
   - Show tool name, status badge (`running`, `ok`, `error`, `awaiting approval`), args, duration, and expandable stdout/stderr or search citations.
 - [ ] **Add Permission Approval card**
