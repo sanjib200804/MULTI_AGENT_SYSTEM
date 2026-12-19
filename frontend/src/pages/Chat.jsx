@@ -7,6 +7,7 @@ import api from "../utils/axiosIntences";
 import { Sparkles, Menu, PanelLeft } from "lucide-react";
 import MessageList from "../components/chat/MessageList";
 import ChatInputDock from "../components/chat/ChatInputDock";
+import ArtifactPane from "../components/chat/ArtifactPane";
 import { streamAgent } from "../utils/agentStream";
 
 const NODE_STATUS_LABELS = {
@@ -42,6 +43,10 @@ export default function Chat() {
     const [isThinking, setIsThinking] = useState(false);
     const [thinkingLabel, setThinkingLabel] = useState("Thinking...");
     const [copiedId, setCopiedId] = useState(null);
+    const [paneArtifacts, setPaneArtifacts] = useState([]);
+    const [activeArtifactIdx, setActiveArtifactIdx] = useState(0);
+    const [isPaneOpen, setIsPaneOpen] = useState(false);
+    const [lastRunInfo, setLastRunInfo] = useState(null);
     const abortControllerRef = useRef(null);
 
     // Dynamic Backend State
@@ -69,21 +74,6 @@ export default function Chat() {
     const shouldAutoScrollRef = useRef(true);
     const fileInputRef   = useRef(null);
     const textareaRef    = useRef(null);
-    const agentDockRef   = useRef(null);
-
-    // Mouse wheel horizontal scroll for Agent Pills bar
-    useEffect(() => {
-        const el = agentDockRef.current;
-        if (!el) return;
-        const handleWheel = (e) => {
-            if (e.deltaY !== 0) {
-                e.preventDefault();
-                el.scrollLeft += e.deltaY;
-            }
-        };
-        el.addEventListener("wheel", handleWheel, { passive: false });
-        return () => el.removeEventListener("wheel", handleWheel);
-    }, []);
 
     // Auto-grow textarea
     useEffect(() => {
@@ -235,6 +225,68 @@ export default function Chat() {
         navigator.clipboard.writeText(text);
         setCopiedId(id);
         setTimeout(() => setCopiedId(null), 2000);
+    };
+
+    const handleEditMessage = async (msg, newContent) => {
+        const idx = messages.findIndex((m) => m.id === msg.id);
+        if (idx >= 0) {
+            setMessages((prev) => prev.slice(0, idx));
+        }
+        try {
+            if (msg.id && String(msg.id).includes("-")) {
+                await api.patch(`/api/chat/messages/${msg.id}`, {
+                    content: newContent,
+                    truncate_after: true,
+                });
+            }
+        } catch (err) {
+            console.warn("Could not persist edited message truncation:", err);
+        }
+        handleSendMessage(newContent);
+    };
+
+    const handleRegenerate = (assistantIdx) => {
+        for (let i = assistantIdx - 1; i >= 0; i--) {
+            const candidate = messages[i];
+            if (candidate && (candidate.role === "user" || candidate.sender === "user")) {
+                const promptText = candidate.content || candidate.text || "";
+                if (!promptText) return;
+                setMessages((prev) => prev.slice(0, i));
+                handleSendMessage(promptText);
+                return;
+            }
+        }
+    };
+
+    const handleOpenArtifactPane = (artifact) => {
+        if (!artifact) return;
+        setPaneArtifacts((prev) => {
+            const existing = prev.findIndex((a) => a.id && a.id === artifact.id);
+            if (existing >= 0) {
+                setActiveArtifactIdx(existing);
+                return prev;
+            }
+            const next = [...prev, artifact];
+            setActiveArtifactIdx(next.length - 1);
+            return next;
+        });
+        setIsPaneOpen(true);
+    };
+
+    const handleApprovalDecision = async (messageId, approval, decision) => {
+        setMessages((prev) =>
+            prev.map((m) => (m.id === messageId ? { ...m, pendingApproval: null } : m))
+        );
+        if (!approval?.run_id) return;
+        try {
+            await api.post(`/api/agent/runs/${approval.run_id}/approve`, {
+                call_id: approval.call_id,
+                decision,
+                tool_name: approval.name,
+            });
+        } catch (err) {
+            console.error("Failed to submit approval decision:", err);
+        }
     };
 
     const handleFileChange = (e) => {
@@ -404,9 +456,14 @@ export default function Chat() {
                                 : m
                         )
                     );
+                    handleOpenArtifactPane(evt.artifact);
                 },
                 onCompleted: (evt) => {
                     ensureAssistantMessage();
+                    setLastRunInfo({
+                        agent: evt.agent,
+                        latency_ms: evt.latency_ms,
+                    });
                     setMessages(prev =>
                         prev.map(m =>
                             m.id === assistantMsgId
@@ -484,6 +541,7 @@ export default function Chat() {
                 handleDeleteConversation={handleDeleteConversation}
                 user={user}
                 logout={logout}
+                lastRunInfo={lastRunInfo}
             />
 
             {/* MAIN CONTENT AREA */}
@@ -519,6 +577,10 @@ export default function Chat() {
                             thinkingLabel={thinkingLabel}
                             copiedId={copiedId}
                             handleCopy={handleCopy}
+                            onEditMessage={handleEditMessage}
+                            onRegenerate={handleRegenerate}
+                            onApprovalDecision={handleApprovalDecision}
+                            onOpenArtifactPane={handleOpenArtifactPane}
                             messagesEndRef={messagesEndRef}
                         />
                     )}
@@ -536,7 +598,6 @@ export default function Chat() {
                     handleSendMessage={handleSendMessage}
                     handleKeyPress={handleKeyPress}
                     getPlaceholderText={getPlaceholderText}
-                    agentDockRef={agentDockRef}
                     fileInputRef={fileInputRef}
                     textareaRef={textareaRef}
                     isStreaming={isThinking || messages.some((m) => m.streaming)}
@@ -544,6 +605,15 @@ export default function Chat() {
                 />
 
             </main>
+
+            {isPaneOpen && paneArtifacts.length > 0 && (
+                <ArtifactPane
+                    artifacts={paneArtifacts}
+                    activeIndex={activeArtifactIdx}
+                    onSelectIndex={setActiveArtifactIdx}
+                    onClose={() => setIsPaneOpen(false)}
+                />
+            )}
         </div>
     );
 }

@@ -21,6 +21,7 @@ export default function Sidebar({
   handleDeleteConversation,
   user,
   logout,
+  lastRunInfo,
 }) {
   const userInitials = (user?.fullname || user?.displayName || user?.name || "U").slice(0, 1).toUpperCase();
   const userCredits = user?.credits ?? user?.credit ?? 100;
@@ -164,7 +165,15 @@ export default function Sidebar({
           )}
         </div>
 
-        {/* Credits & Theme Row */}
+        {/* Last Run Info + Credits & Theme Row */}
+        {lastRunInfo && (
+          <div className="px-3.5 py-1.5 border-t border-slate-200 dark:border-white/[0.08] bg-slate-50/70 dark:bg-zinc-950 flex items-center justify-between text-[10px] font-mono text-slate-500 dark:text-zinc-400">
+            <span className="truncate">Last: {lastRunInfo.agent || "agent"}</span>
+            {lastRunInfo.latency_ms !== undefined && (
+              <span>{lastRunInfo.latency_ms}ms</span>
+            )}
+          </div>
+        )}
         <div className="flex items-center justify-between px-3.5 py-2 border-t border-slate-200 dark:border-white/[0.08] bg-slate-50/70 dark:bg-zinc-950">
           <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/[0.04] dark:bg-white/[0.06] border border-black/10 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-zinc-300">
             <Coins size={13} className="text-slate-700 dark:text-zinc-300" />

@@ -183,11 +183,11 @@
 ## Phase 6: Human-in-the-Loop Permissions & Frontend Workspace UX
 
 ### Backend
-- [ ] **Classify tool risk levels**
+- [x] **Classify tool risk levels**
   - `SAFE` (auto-run): `read_file`, `search_code`, `list_files`, `search_web`, `query_pdf_rag`
   - `MUTATING` (diff preview + approval): `write_file`, `edit_file`
   - `DESTRUCTIVE` (explicit confirm): `run_command` (installs, deletes, network egress)
-- [ ] **Pause/resume approval endpoint**
+- [x] **Pause/resume approval endpoint**
   - Add `POST /agent/runs/{run_id}/approve` (proxied through `gateway`) accepting `{ call_id, decision: "approve" | "reject" | "always_allow_session" }`.
   - Use LangGraph `interrupt()` + Postgres checkpointer so no HTTP coroutine blocks waiting for the user.
 
@@ -195,20 +195,20 @@
 - [x] **Add collapsible Tool Execution Timeline cards**
   - Add `components/chat/ToolCallCard.jsx`
   - Show tool name, status badge (`running`, `ok`, `error`, `awaiting approval`), args, duration, and expandable stdout/stderr or search citations.
-- [ ] **Add Permission Approval card**
+- [x] **Add Permission Approval card**
   - Add `components/chat/ApprovalCard.jsx`
   - Render unified diff preview for `edit_file`/`write_file` and exact command string for `run_command`, with **Approve**, **Reject**, and **Allow for session** buttons.
-- [ ] **Upgrade `ArtifactRenderer.jsx` to a split-screen pane**
+- [x] **Upgrade `ArtifactRenderer.jsx` to a split-screen pane**
   - File: `components/chat/ArtifactRenderer.jsx` + `pages/Chat.jsx`
   - Desktop layout: Chat on left, resizable right drawer with **Preview / Code / Diff** tabs, file tree, download button, and **version switcher** (`v1`, `v2`, `v3`).
-- [ ] **Add message actions & source citations**
+- [x] **Add message actions & source citations**
   - File: `components/chat/MessageList.jsx`
   - Add **Edit prompt**, **Regenerate**, and **Copy** controls on hover.
   - Render inline clickable web/RAG citation chips linking to Tavily URLs or PDF page numbers.
-- [ ] **Add sidebar Projects & Run cost readout**
+- [x] **Add sidebar Projects & Run cost readout**
   - File: `components/Sidebar.jsx`
   - Group conversations under Projects (with shared knowledge base + instructions) and show per-run token/credit usage.
-- [ ] **Clean up dead/unused UI files**
+- [x] **Clean up dead/unused UI files**
   - Remove or repurpose unused `components/chat/ChatWelcome.jsx` and unused `agentDockRef` prop in `ChatInputDock.jsx` / `Chat.jsx`.
 
 ---

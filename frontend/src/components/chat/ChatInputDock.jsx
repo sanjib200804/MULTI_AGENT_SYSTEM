@@ -22,7 +22,6 @@ export default function ChatInputDock({
   handleSendMessage,
   handleKeyPress,
   getPlaceholderText,
-  agentDockRef,
   fileInputRef,
   textareaRef,
   isStreaming = false,

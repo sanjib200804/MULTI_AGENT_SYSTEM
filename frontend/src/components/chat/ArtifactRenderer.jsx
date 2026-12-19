@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Globe, Code, Eye, Maximize2, Copy, Check, X, FileCode } from "lucide-react";
+import { Globe, Code, Eye, Maximize2, Copy, Check, X, FileCode, PanelRightOpen } from "lucide-react";
 
 function detectHtmlArtifactFromContent(content) {
   if (!content || typeof content !== "string") return null;
@@ -102,7 +102,7 @@ function buildCombinedHtml(files) {
   }
 }
 
-export default function ArtifactRenderer({ artifacts, content }) {
+export default function ArtifactRenderer({ artifacts, content, onOpenPane }) {
   let activeArtifacts = artifacts || [];
 
   if (activeArtifacts.length === 0 && content) {
@@ -118,7 +118,7 @@ export default function ArtifactRenderer({ artifacts, content }) {
     <div className="mt-4 space-y-4 w-full">
       {activeArtifacts.map((art, index) => {
         if (art.type === "Website" || art.files) {
-          return <WebsiteArtifact key={art.id || index} artifact={art} />;
+          return <WebsiteArtifact key={art.id || index} artifact={art} onOpenPane={onOpenPane} />;
         }
         return null;
       })}
@@ -126,7 +126,7 @@ export default function ArtifactRenderer({ artifacts, content }) {
   );
 }
 
-function WebsiteArtifact({ artifact }) {
+function WebsiteArtifact({ artifact, onOpenPane }) {
   const [activeTab, setActiveTab] = useState("preview"); // "preview" | "code"
   const [selectedFileIdx, setSelectedFileIdx] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -186,6 +186,16 @@ function WebsiteArtifact({ artifact }) {
             <Code size={12} />
             <span>Code</span>
           </button>
+
+          {onOpenPane && (
+            <button
+              onClick={() => onOpenPane(artifact)}
+              className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition cursor-pointer"
+              title="Open in Split Pane"
+            >
+              <PanelRightOpen size={14} />
+            </button>
+          )}
 
           <button
             onClick={() => setIsFullscreen(true)}
