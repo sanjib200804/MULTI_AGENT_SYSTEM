@@ -130,7 +130,7 @@ echo.
 
 :: Clean up any stale processes on ports 8000, 8001, 8002, 8003 before launching
 echo Freeing backend microservice ports (8000, 8001, 8002, 8003)...
-python -c "import subprocess; [subprocess.run(['taskkill', '/F', '/PID', l.split()[-1]], capture_output=True) for p in [8000, 8001, 8002, 8003] for l in subprocess.run(['netstat', '-ano'], capture_output=True, text=True).stdout.splitlines() if f':{p} ' in l and 'LISTENING' in l]" >nul 2>&1
+python -c "import subprocess; [subprocess.run(['taskkill', '/F', '/T', '/PID', l.split()[-1]], capture_output=True) for p in [8000, 8001, 8002, 8003] for l in subprocess.run(['netstat', '-ano'], capture_output=True, text=True).stdout.splitlines() if f':{p} ' in l and 'LISTENING' in l]" >nul 2>&1
 ping 127.0.0.1 -n 2 >nul
 
 :: -------------------------------------------------------------------------

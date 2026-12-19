@@ -42,7 +42,9 @@
 #     )
 
 
+import uuid
 from fastapi import APIRouter, Request, Response, HTTPException
+from fastapi.responses import StreamingResponse
 import httpx
 
 from app.core.config import settings
@@ -71,7 +73,9 @@ async def proxy_agent(path: str, request: Request):
             detail="Invalid AGENT_SERVICE_URL"
         )
 
-    headers = {}
+    headers = {
+        "X-Request-Id": request.headers.get("x-request-id") or f"req_{uuid.uuid4().hex[:12]}"
+    }
 
     content_type = request.headers.get("content-type")
 
@@ -91,6 +95,46 @@ async def proxy_agent(path: str, request: Request):
     target_url = f"{agent_service_url}/{url_path}"
 
     print(f"AGENT PROXY → {request.method} {target_url}")
+
+    # Stream Server-Sent Events without buffering
+    if path.strip("/").endswith("stream"):
+        async def event_stream():
+            client = httpx.AsyncClient(
+                timeout=httpx.Timeout(connect=15.0, read=None, write=60.0, pool=15.0),
+                headers={"Accept-Encoding": "identity"},
+            )
+            try:
+                async with client.stream(
+                    method=request.method,
+                    url=target_url,
+                    headers=headers,
+                    params=request.query_params,
+                    content=body,
+                ) as upstream:
+                    if upstream.status_code >= 400:
+                        err_bytes = await upstream.aread()
+                        yield f'data: {{"type":"run.error","code":"UPSTREAM_ERROR","message":"{err_bytes.decode("utf-8", "ignore").replace(chr(34), chr(39))}"}}\n\n'
+                        return
+                    async for chunk in upstream.aiter_bytes():
+                        if await request.is_disconnected():
+                            break
+                        if chunk:
+                            yield chunk
+            except httpx.RequestError as e:
+                print(f"AGENT STREAM ERROR: {e}")
+                yield 'data: {"type":"run.error","code":"AGENT_UNAVAILABLE","message":"Agent service unavailable"}\n\n'
+            finally:
+                await client.aclose()
+
+        return StreamingResponse(
+            event_stream(),
+            media_type="text/event-stream",
+            headers={
+                "Cache-Control": "no-cache",
+                "Connection": "keep-alive",
+                "X-Accel-Buffering": "no",
+            },
+        )
 
     try:
 

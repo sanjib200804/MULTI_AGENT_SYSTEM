@@ -6,6 +6,7 @@ import {
   ArrowUp,
   ChevronDown,
   Paperclip,
+  Square,
   X,
 } from "lucide-react";
 import { agentsList } from "../../data/agentsData";
@@ -24,6 +25,8 @@ export default function ChatInputDock({
   agentDockRef,
   fileInputRef,
   textareaRef,
+  isStreaming = false,
+  onStop,
 }) {
   const [modelMenuOpen, setModelMenuOpen] = useState(false);
   const [isListening, setIsListening] = useState(false);
@@ -229,8 +232,17 @@ export default function ChatInputDock({
                 <Mic size={16} />
               </button>
 
-              {/* Send Button or Waveform Indicator */}
-              {inputMessage.trim() || selectedFile ? (
+              {/* Send / Stop Button or Waveform Indicator */}
+              {isStreaming ? (
+                <button
+                  type="button"
+                  onClick={onStop}
+                  className="flex size-7 items-center justify-center rounded-full bg-rose-600 hover:bg-rose-500 text-white shadow-md transition-all cursor-pointer hover:scale-105 active:scale-95"
+                  title="Stop generating"
+                >
+                  <Square size={11} fill="currentColor" />
+                </button>
+              ) : inputMessage.trim() || selectedFile ? (
                 <button
                   type="button"
                   onClick={() => handleSendMessage()}

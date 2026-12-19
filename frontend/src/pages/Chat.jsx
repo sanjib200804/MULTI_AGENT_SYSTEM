@@ -7,6 +7,20 @@ import api from "../utils/axiosIntences";
 import { Sparkles, Menu, PanelLeft } from "lucide-react";
 import MessageList from "../components/chat/MessageList";
 import ChatInputDock from "../components/chat/ChatInputDock";
+import { streamAgent } from "../utils/agentStream";
+
+const NODE_STATUS_LABELS = {
+    router: "Routing request...",
+    chat: "Thinking...",
+    search: "Searching the web...",
+    coding: "Writing code...",
+    pdf: "Generating PDF...",
+    pdfRag: "Reading PDF context...",
+    ppt: "Building presentation...",
+    vision: "Generating image...",
+    imageAnalyzer: "Analyzing image...",
+    website: "Building web app...",
+};
 
 export default function Chat() {
     const { user, loading, logout, setIsAuthModalOpen, refetchUser } = useAuthContext();
@@ -15,7 +29,9 @@ export default function Chat() {
     const [sidebarOpen, setSidebarOpen] = useState(typeof window !== "undefined" ? window.innerWidth >= 768 : true);
     const [inputMessage, setInputMessage] = useState("");
     const [isThinking, setIsThinking] = useState(false);
+    const [thinkingLabel, setThinkingLabel] = useState("Thinking...");
     const [copiedId, setCopiedId] = useState(null);
+    const abortControllerRef = useRef(null);
 
     // Dynamic Backend State
     const [conversations, setConversations] = useState([]);
@@ -216,12 +232,31 @@ export default function Chat() {
         }
     };
 
+    const handleStop = () => {
+        if (abortControllerRef.current) {
+            abortControllerRef.current.abort();
+            abortControllerRef.current = null;
+        }
+        setIsThinking(false);
+        setThinkingLabel("Thinking...");
+        setMessages((prev) =>
+            prev.map((m) => (m.streaming ? { ...m, streaming: false } : m))
+        );
+    };
+
     const handleSendMessage = async (textToSend = inputMessage) => {
         const trimmed = textToSend.trim();
         if (!trimmed && !selectedFile) return;
 
+        if (abortControllerRef.current) {
+            abortControllerRef.current.abort();
+        }
+        const controller = new AbortController();
+        abortControllerRef.current = controller;
+
         setInputMessage("");
         setIsThinking(true);
+        setThinkingLabel("Thinking...");
 
         let currentConvId = activeConversationId;
 
@@ -236,6 +271,7 @@ export default function Chat() {
             } catch (error) {
                 console.error("Error auto-creating conversation:", error);
                 setIsThinking(false);
+                abortControllerRef.current = null;
                 return;
             }
         } else {
@@ -249,6 +285,7 @@ export default function Chat() {
         }
 
         const tempMsgId = Date.now().toString();
+        const assistantMsgId = (Date.now() + 1).toString();
         shouldAutoScrollRef.current = true;
         setMessages(prev => [...prev, {
             id: tempMsgId, role: "user", content: trimmed, created_at: new Date().toISOString()
@@ -265,31 +302,104 @@ export default function Chat() {
             formData.append("agent_name", selectedAgent);
             if (fileToSend) formData.append("file", fileToSend);
 
-            const response = await api.post("/api/agent/", formData, {
-                headers: { "Content-Type": "multipart/form-data" }
-            });
+            let assistantCreated = false;
+            const ensureAssistantMessage = () => {
+                if (assistantCreated) return;
+                assistantCreated = true;
+                setIsThinking(false);
+                setMessages(prev => [...prev, {
+                    id: assistantMsgId,
+                    role: "assistant",
+                    content: "",
+                    images: [],
+                    artifacts: [],
+                    streaming: true,
+                    created_at: new Date().toISOString(),
+                }]);
+            };
 
-            setMessages(prev => [...prev, {
-                id: (Date.now() + 1).toString(),
-                role: "assistant",
-                content: response.data.answer || response.data.content || "",
-                images: response.data.images || [],
-                artifacts: response.data.artifacts || [],
-                created_at: new Date().toISOString(),
-                animate: true
-            }]);
-            refetchUser();
+            await streamAgent({
+                formData,
+                signal: controller.signal,
+                onToolCall: (evt) => {
+                    if (NODE_STATUS_LABELS[evt.name]) {
+                        setThinkingLabel(NODE_STATUS_LABELS[evt.name]);
+                    }
+                },
+                onToken: (delta) => {
+                    ensureAssistantMessage();
+                    setMessages(prev =>
+                        prev.map(m =>
+                            m.id === assistantMsgId
+                                ? { ...m, content: (m.content || "") + delta }
+                                : m
+                        )
+                    );
+                },
+                onArtifact: (evt) => {
+                    ensureAssistantMessage();
+                    if (!evt.artifact) return;
+                    setMessages(prev =>
+                        prev.map(m =>
+                            m.id === assistantMsgId
+                                ? { ...m, artifacts: [...(m.artifacts || []), evt.artifact] }
+                                : m
+                        )
+                    );
+                },
+                onCompleted: (evt) => {
+                    ensureAssistantMessage();
+                    setMessages(prev =>
+                        prev.map(m =>
+                            m.id === assistantMsgId
+                                ? {
+                                      ...m,
+                                      streaming: false,
+                                      images: evt.images?.length ? evt.images : m.images,
+                                      artifacts: evt.artifacts?.length ? evt.artifacts : m.artifacts,
+                                  }
+                                : m
+                        )
+                    );
+                    refetchUser();
+                },
+                onError: (evt) => {
+                    ensureAssistantMessage();
+                    setMessages(prev =>
+                        prev.map(m =>
+                            m.id === assistantMsgId
+                                ? {
+                                      ...m,
+                                      streaming: false,
+                                      content: m.content
+                                          ? `${m.content}\n\n${evt.message || "Stream interrupted."}`
+                                          : (evt.message || "Sorry, Agentra encountered an error."),
+                                  }
+                                : m
+                        )
+                    );
+                },
+            });
         } catch (error) {
-            console.error("Agent error:", error);
+            if (error?.name === "AbortError") {
+                return;
+            }
+            console.error("Agent stream error:", error);
             setMessages(prev => [...prev, {
-                id: (Date.now() + 1).toString(),
+                id: assistantMsgId,
                 role: "assistant",
                 content: "Sorry, Agentra encountered an error processing your request. Please try again.",
                 created_at: new Date().toISOString(),
-                animate: true
             }]);
         } finally {
+            if (abortControllerRef.current === controller) {
+                abortControllerRef.current = null;
+            }
             setIsThinking(false);
+            setThinkingLabel("Thinking...");
+            setMessages(prev =>
+                prev.map(m => (m.id === assistantMsgId ? { ...m, streaming: false } : m))
+            );
         }
     };
 
@@ -348,7 +458,7 @@ export default function Chat() {
                         <MessageList
                             messages={messages}
                             isThinking={isThinking}
-                            userInitials={userInitials}
+                            thinkingLabel={thinkingLabel}
                             copiedId={copiedId}
                             handleCopy={handleCopy}
                             messagesEndRef={messagesEndRef}
@@ -371,6 +481,8 @@ export default function Chat() {
                     agentDockRef={agentDockRef}
                     fileInputRef={fileInputRef}
                     textareaRef={textareaRef}
+                    isStreaming={isThinking || messages.some((m) => m.streaming)}
+                    onStop={handleStop}
                 />
 
             </main>

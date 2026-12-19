@@ -9,7 +9,7 @@ import { useThemeContext } from "../../context/ThemeContext";
 export default function MessageList({
   messages,
   isThinking,
-  userInitials,
+  thinkingLabel = "Thinking...",
   copiedId,
   handleCopy,
   messagesEndRef,
@@ -65,6 +65,9 @@ export default function MessageList({
                     />
                   ) : (
                     <MarkdownMessage content={text} isUser={false} />
+                  )}
+                  {!isUser && msg.streaming && text && (
+                    <span className="inline-block w-1.5 h-4 ml-0.5 align-middle bg-slate-900 dark:bg-white animate-pulse rounded-sm" />
                   )}
 
                   {/* Returned Images Grid */}
@@ -125,7 +128,7 @@ export default function MessageList({
           <div className="flex items-center gap-2 rounded-xl bg-white/90 dark:bg-zinc-900/90 border border-slate-200 dark:border-white/15 px-4 py-2.5 text-xs text-slate-700 dark:text-zinc-300 shadow-sm backdrop-blur-md">
             <span className="size-2 rounded-full bg-slate-900 dark:bg-white animate-ping" />
             <ShinyText
-              text="Thinking..."
+              text={thinkingLabel}
               color={theme === "dark" ? "#a1a1aa" : "#71717a"}
               shineColor={theme === "dark" ? "#ffffff" : "#09090b"}
               speed={2}

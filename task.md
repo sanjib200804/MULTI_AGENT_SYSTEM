@@ -60,7 +60,7 @@
 ## Phase 2: Real-Time SSE Streaming & Cancellation
 
 ### Backend (`agent` service — `backend/services/agent/`)
-- [ ] **Define typed streaming event schema**
+- [x] **Define typed streaming event schema**
   - Add new file: `app/schemas/events.py`
   - Event types:
     - `run.started` (`run_id`, `conversation_id`)
@@ -72,31 +72,31 @@
     - `artifact.update` (`artifact_id`, `title`, `language`, `version`, `content`)
     - `run.completed` (`usage`, `credits_remaining`)
     - `run.error` (`code`, `message`, `retryable`)
-- [ ] **Convert `POST /agent` to SSE `StreamingResponse`**
+- [x] **Convert `POST /agent` to SSE `StreamingResponse`**
   - File: `app/routes/agent_route.py`, `app/services/agent_service.py`
   - Stream events using `graph.astream_events(..., version="v2")` (or custom async generator).
   - Return `media_type="text/event-stream"` with headers `Cache-Control: no-cache`, `Connection: keep-alive`, `X-Accel-Buffering: no`.
-- [ ] **Support request cancellation**
+- [x] **Support request cancellation**
   - Check `await request.is_disconnected()` inside the stream loop and cancel the active asyncio task so stopped runs stop consuming tokens immediately.
-- [ ] **Persist intermediate state per step**
+- [x] **Persist intermediate state per step**
   - Save each completed tool call and partial assistant output to `chat-service` / PostgreSQL instead of only once at the end of `agent()`.
 
 ### Backend (`gateway` — `backend/getaway/`)
-- [ ] **Stream SSE through the API Gateway without buffering**
+- [x] **Stream SSE through the API Gateway without buffering**
   - File: `app/routes/agent.py`
   - Use `httpx.AsyncClient.stream("POST", ...)` with `StreamingResponse` yielding chunks as they arrive (`timeout=None` for read timeout, finite connect timeout).
   - Forward `X-User-ID`, `X-User-Email`, and `X-Request-ID`.
 
 ### Frontend (`frontend/src/`)
-- [ ] **Replace `axios.post("/api/agent/")` with streaming `fetch` reader**
+- [x] **Replace `axios.post("/api/agent/")` with streaming `fetch` reader**
   - Add new helper: `utils/agentStream.js`
   - Parse SSE frames (`data: {...}\n\n`), support `AbortController`, and emit structured callbacks (`onToken`, `onToolCall`, `onToolResult`, `onApproval`, `onArtifact`, `onDone`, `onError`).
-- [ ] **Update `Chat.jsx` to render live streaming state**
+- [x] **Update `Chat.jsx` to render live streaming state**
   - File: `pages/Chat.jsx`
   - Keep an `activeRunRef` + `AbortController` per run.
   - Append tokens incrementally to the active assistant message.
   - Add a **Stop** button in `ChatInputDock.jsx` while `isThinking`/`isStreaming` is true.
-- [ ] **Retire simulated `TextType` for streamed replies**
+- [x] **Retire simulated `TextType` for streamed replies**
   - File: `components/chat/MessageList.jsx`
   - Render streamed markdown tokens live (only use `ShinyText` `"Thinking..."` before the first token/tool event arrives).
 

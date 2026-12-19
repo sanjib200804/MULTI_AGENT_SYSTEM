@@ -3,10 +3,26 @@ import time
 import uuid
 import httpx
 
+from typing import AsyncIterator, Awaitable, Callable
+
 from workflows.graph import graph
 from utils.memory import add_message
 from core.settings import settings
 from core.telemetry import log_event, new_run_id
+from schemas.events import format_sse
+
+AGENT_NODE_NAMES = {
+    "router",
+    "chat",
+    "search",
+    "coding",
+    "pdf",
+    "ppt",
+    "vision",
+    "pdfRag",
+    "website",
+    "imageAnalyzer",
+}
 
 
 def _provider_auth_hint() -> str:
@@ -183,9 +199,243 @@ async def agent(
 
     finally:
         if file_dict and "path" in file_dict:
-            import os
             if os.path.exists(file_dict["path"]):
                 try:
                     os.remove(file_dict["path"])
                 except Exception as cleanup_error:
                     print(f"Temp file cleanup error in agent service: {cleanup_error}")
+
+
+async def stream_agent(
+    user_id: str,
+    prompt: str,
+    conversation_id: str,
+    selected_agent: str,
+    file=None,
+    is_disconnected: Callable[[], Awaitable[bool]] | None = None,
+) -> AsyncIterator[str]:
+    """
+    Execute the agent workflow and yield Server-Sent Events (SSE).
+    Supports live token deltas, node/tool status events, and client cancellation.
+    """
+    run_id = new_run_id()
+    started_at = time.perf_counter()
+    provider = (os.getenv("LLM_PROVIDER") or settings.LLM_PROVIDER or "openai").strip().lower()
+    file_dict = None
+    streamed_parts: list[str] = []
+    images: list = []
+    artifacts: list = []
+    active_node = selected_agent
+    node_started_at: dict[str, float] = {}
+    cancelled = False
+
+    log_event(
+        "run.started",
+        run_id=run_id,
+        conversation_id=conversation_id,
+        user_id=user_id,
+        selected_agent=selected_agent,
+        provider=provider,
+        stream=True,
+        has_file=file is not None,
+    )
+
+    yield format_sse(
+        "run.started",
+        run_id=run_id,
+        conversation_id=conversation_id,
+        provider=provider,
+    )
+
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            response = await client.post(
+                f"{settings.CHAT_SERVICE}/chat/save-message",
+                json={
+                    "conversationId": conversation_id,
+                    "role": "user",
+                    "content": prompt,
+                },
+            )
+            response.raise_for_status()
+
+        if file is not None:
+            temp_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "temp")
+            os.makedirs(temp_dir, exist_ok=True)
+            file_extension = os.path.splitext(file.filename)[1]
+            temp_file_path = os.path.join(temp_dir, f"{uuid.uuid4()}{file_extension}")
+            content = await file.read()
+            with open(temp_file_path, "wb") as f:
+                f.write(content)
+            file_dict = {
+                "path": temp_file_path,
+                "filename": file.filename,
+                "content_type": file.content_type,
+            }
+
+        input_state = {
+            "prompt": prompt,
+            "conversation_id": conversation_id,
+            "agent": selected_agent,
+            "user_id": user_id,
+            "file": file_dict,
+        }
+
+        async for event in graph.astream_events(input_state, version="v2"):
+            if is_disconnected and await is_disconnected():
+                cancelled = True
+                log_event(
+                    "run.cancelled",
+                    run_id=run_id,
+                    conversation_id=conversation_id,
+                    user_id=user_id,
+                    latency_ms=round((time.perf_counter() - started_at) * 1000, 1),
+                )
+                break
+
+            ev_type = event.get("event")
+            ev_name = event.get("name", "")
+            metadata = event.get("metadata") or {}
+            langgraph_node = metadata.get("langgraph_node", "")
+
+            if ev_type == "on_chain_start" and ev_name in AGENT_NODE_NAMES:
+                active_node = ev_name
+                node_started_at[ev_name] = time.perf_counter()
+                yield format_sse(
+                    "tool.call",
+                    call_id=f"{run_id}_{ev_name}",
+                    name=ev_name,
+                    risk="safe",
+                    status="running",
+                )
+
+            elif ev_type == "on_chat_model_stream":
+                # Never stream internal router classification tokens to the user
+                if langgraph_node == "router":
+                    continue
+                chunk = (event.get("data") or {}).get("chunk")
+                chunk_content = getattr(chunk, "content", "") if chunk is not None else ""
+                delta = _extract_text(chunk_content)
+                if delta:
+                    streamed_parts.append(delta)
+                    yield format_sse("token", delta=delta)
+
+            elif ev_type == "on_chain_end" and ev_name in AGENT_NODE_NAMES:
+                output = (event.get("data") or {}).get("output") or {}
+                if isinstance(output, dict):
+                    if output.get("images"):
+                        images = output["images"]
+                    if output.get("artifacts"):
+                        artifacts = output["artifacts"]
+                        for idx, art in enumerate(artifacts):
+                            yield format_sse(
+                                "artifact.update",
+                                artifact_id=f"{run_id}_art_{idx}",
+                                artifact=art,
+                            )
+                    # Fallback if a node returned full text without emitting token chunks
+                    if ev_name != "router" and not streamed_parts and output.get("ai_response"):
+                        fallback_text = _extract_text(output.get("ai_response", ""))
+                        if fallback_text:
+                            streamed_parts.append(fallback_text)
+                            yield format_sse("token", delta=fallback_text)
+
+                duration_ms = round(
+                    (time.perf_counter() - node_started_at.get(ev_name, started_at)) * 1000,
+                    1,
+                )
+                yield format_sse(
+                    "tool.result",
+                    call_id=f"{run_id}_{ev_name}",
+                    name=ev_name,
+                    ok=True,
+                    duration_ms=duration_ms,
+                )
+
+        ai_text = "".join(streamed_parts)
+
+        if ai_text or images or artifacts:
+            await add_message(conversation_id, "user", prompt)
+            await add_message(conversation_id, "assistant", ai_text)
+            try:
+                async with httpx.AsyncClient(timeout=30.0) as client:
+                    response = await client.post(
+                        f"{settings.CHAT_SERVICE}/chat/save-message",
+                        json={
+                            "conversationId": conversation_id,
+                            "role": "assistant",
+                            "content": ai_text,
+                            "images": images,
+                            "artifacts": artifacts,
+                        },
+                    )
+                    response.raise_for_status()
+            except Exception as save_err:
+                log_event("run.save_warning", run_id=run_id, error=str(save_err))
+
+        latency_ms = round((time.perf_counter() - started_at) * 1000, 1)
+        if not cancelled:
+            log_event(
+                "run.completed",
+                run_id=run_id,
+                conversation_id=conversation_id,
+                user_id=user_id,
+                agent=active_node,
+                provider=provider,
+                stream=True,
+                latency_ms=latency_ms,
+                images_count=len(images),
+                artifacts_count=len(artifacts),
+            )
+            yield format_sse(
+                "run.completed",
+                run_id=run_id,
+                agent=active_node,
+                images=images,
+                artifacts=artifacts,
+                latency_ms=latency_ms,
+            )
+
+    except Exception as graph_err:
+        err_str = str(graph_err)
+        latency_ms = round((time.perf_counter() - started_at) * 1000, 1)
+        log_event(
+            "run.error",
+            run_id=run_id,
+            conversation_id=conversation_id,
+            user_id=user_id,
+            selected_agent=selected_agent,
+            provider=provider,
+            stream=True,
+            latency_ms=latency_ms,
+            error=err_str,
+        )
+        if any(
+            k in err_str
+            for k in [
+                "UNAUTHENTICATED",
+                "401",
+                "ACCESS_TOKEN_TYPE_UNSUPPORTED",
+                "Invalid API Key",
+                "invalid_api_key",
+            ]
+        ):
+            message = _provider_auth_hint()
+            code = "AUTH_ERROR"
+        else:
+            message = f"Agent Execution Error: {err_str}"
+            code = "EXECUTION_ERROR"
+
+        yield format_sse(
+            "run.error",
+            run_id=run_id,
+            code=code,
+            message=message,
+            retryable=code != "AUTH_ERROR",
+        )
+    finally:
+        if file_dict and "path" in file_dict and os.path.exists(file_dict["path"]):
+            try:
+                os.remove(file_dict["path"])
+            except Exception as cleanup_error:
+                log_event("run.cleanup_warning", run_id=run_id, error=str(cleanup_error))
