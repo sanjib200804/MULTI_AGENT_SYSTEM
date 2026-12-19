@@ -8,7 +8,10 @@ from langgraph.prebuilt import ToolNode
 
 from config.llmModels import get_llm_model
 from core.state import AgentState
+from core.telemetry import log_event
+from sandbox.manager import sandbox_manager
 from tools import get_tools
+from utils.context_budget import compact_messages, estimate_total_tokens
 from utils.memory import get_Memory
 
 DEFAULT_SYSTEM_PROMPT = (
@@ -55,13 +58,44 @@ async def context_builder(state: AgentState) -> dict:
     }
 
 
+def _load_project_instructions(workspace_id: str | None) -> str:
+    """Load optional AGENTRA.md workspace instructions for stable prompt-cache prefix."""
+    if not workspace_id:
+        return ""
+    try:
+        inst_path = sandbox_manager.resolve_path(workspace_id, "AGENTRA.md")
+        if inst_path.exists() and inst_path.is_file():
+            return inst_path.read_text(encoding="utf-8", errors="ignore").strip()[:4000]
+    except Exception:
+        pass
+    return ""
+
+
 async def model_node(state: AgentState) -> dict:
-    """Call the configured LLM with all registered tools bound."""
+    """Call the configured LLM with all registered tools bound and token-budgeted context."""
     tools = get_tools()
     llm = await get_llm_model("react")
     llm_with_tools = llm.bind_tools(tools)
 
-    messages = [SystemMessage(content=DEFAULT_SYSTEM_PROMPT)] + list(state.get("messages") or [])
+    raw_messages = list(state.get("messages") or [])
+    budgeted_messages, did_compact = compact_messages(raw_messages)
+    if did_compact:
+        log_event(
+            "context.compacted",
+            run_id=state.get("run_id"),
+            conversation_id=state.get("conversation_id"),
+            tokens_before=estimate_total_tokens(raw_messages),
+            tokens_after=estimate_total_tokens(budgeted_messages),
+        )
+
+    # Stable prompt-caching layout:
+    # 1. System prompt  2. Project instructions (AGENTRA.md)  3. Compacted memory  4. Recent turns
+    prefix = [SystemMessage(content=DEFAULT_SYSTEM_PROMPT)]
+    project_instructions = _load_project_instructions(state.get("workspace_id") or state.get("conversation_id"))
+    if project_instructions:
+        prefix.append(SystemMessage(content=f"### Project Instructions (AGENTRA.md)\n{project_instructions}"))
+
+    messages = prefix + budgeted_messages
     response = await llm_with_tools.ainvoke(messages)
     iteration = int(state.get("iteration", 0)) + 1
 

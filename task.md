@@ -166,16 +166,16 @@
 ## Phase 5: Context Management, Memory & Projects
 
 ### Backend (`agent` service — `backend/services/agent/`)
-- [ ] **Token-aware context budgeter**
+- [x] **Token-aware context budgeter**
   - Add `app/utils/context_budget.py`
   - Track exact token count (`tiktoken` / provider usage metadata) instead of counting 20 raw messages.
-- [ ] **Tool output truncation & offloading**
+- [x] **Tool output truncation & offloading**
   - Store oversized stdout/file dumps in MinIO or sandbox `/tmp/` and return a compact preview + retrieval pointer inside the prompt.
-- [ ] **Rolling structured compaction**
+- [x] **Rolling structured compaction**
   - When context crosses ~70% of budget, summarize older turns into a pinned working-memory block (`Goal & constraints`, `Files changed`, `Key decisions`, `Open failures`, `Next steps`) while keeping recent turns verbatim.
-- [ ] **Prompt caching layout**
+- [x] **Prompt caching layout**
   - Order prompts stably: `system prompt → tool schemas → project instructions → compacted summary → recent turns`.
-- [ ] **Support Projects & custom instructions (`AGENTRA.md`)**
+- [x] **Support Projects & custom instructions (`AGENTRA.md`)**
   - Scope PDFs/Qdrant collections, custom system instructions, and default tools to a `project_id` shared across multiple conversations.
 
 ---
