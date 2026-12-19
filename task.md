@@ -20,38 +20,38 @@
 ## Phase 1: Security, State Hygiene & Foundations
 
 ### Backend (`auth` service — `backend/services/auth/`)
-- [ ] **Enforce Firebase ID token verification on login**
+- [x] **Enforce Firebase ID token verification on login**
   - Files: `app/routes/auth_routes.py`, `app/services/auth_services.py`, `app/schemas/user_schema.py`
   - Change `/auth/login` to accept `TokenLoginRequest` (`id_token`) and call the existing `AuthServices.login_with_token()` instead of trusting raw client-supplied `fullname`, `email`, `firebase_id`.
-- [ ] **Fix Redis refresh-token TTL bug**
+- [x] **Fix Redis refresh-token TTL bug**
   - File: `app/services/auth_services.py`
   - Change `expire_seconds=7 * 24 * 60 * 60 * 1000` (milliseconds, ~19 years) to `7 * 24 * 60 * 60` (seconds, 7 days) in both `login_with_token` and `login`.
-- [ ] **Verify refresh token against Redis on `/auth/refresh`**
+- [x] **Verify refresh token against Redis on `/auth/refresh`**
   - File: `app/services/auth_services.py`
   - Confirm the presented refresh token matches the stored value in `SessionRepository.get_refresh_token(user_id)` so revoked/logged-out tokens cannot be replayed.
-- [ ] **Enforce server-side credit deduction atomically**
+- [x] **Enforce server-side credit deduction atomically**
   - Files: `app/routes/auth_routes.py`, `backend/services/agent/app/utils/deduct_credits.py`
   - Replace non-atomic read-modify-write with an atomic SQL `UPDATE users SET credit = credit - :cost WHERE id = :id AND credit >= :cost RETURNING credit`.
 
 ### Backend (`agent` service — `backend/services/agent/`)
-- [ ] **Fix Redis chat memory TTL bug**
+- [x] **Fix Redis chat memory TTL bug**
   - File: `app/utils/memory.py`
   - Restore `ex=24 * 60 * 60` in `add_message()` so cached chat keys do not live forever.
-- [ ] **Add structured logging & run tracing**
+- [x] **Add structured logging & run tracing**
   - Add new module: `app/core/telemetry.py`
   - Attach `run_id`, `conversation_id`, `user_id`, `tool_name`, `model`, `input_tokens`, `output_tokens`, `latency_ms`, and `status` to every LLM/tool step (JSON logs + optional Langfuse / OpenTelemetry exporter).
-- [ ] **Remove hardcoded Gemini-specific error messaging**
+- [x] **Remove hardcoded Gemini-specific error messaging**
   - File: `app/services/agent_service.py`
   - Make authentication/rate-limit error hints provider-aware (`LLM_PROVIDER`: `openai`, `groq`, `mistral`, `gemini`).
-- [ ] **Move `settings.py` provider keys to optional defaults**
+- [x] **Move `settings.py` provider keys to optional defaults**
   - File: `app/core/settings.py`
   - Make `GROQ_API_KEY`, `MISTRAL_API_KEY`, `GOOGLE_API_KEY`, and `OPENROUTER_API_KEY` optional (`str | None = None`) so running purely on `openai` (or any single provider) does not fail validation.
 
 ### Frontend (`frontend/src/`)
-- [ ] **Send Firebase ID token on Google Sign-In**
+- [x] **Send Firebase ID token on Google Sign-In**
   - File: `context/AuthContext.jsx`
   - Call `const idToken = await firebaseUser.getIdToken()` and send `{ id_token: idToken }` to `POST /api/auth/login`.
-- [ ] **Add basic error boundary & toast feedback**
+- [x] **Add basic error boundary & toast feedback**
   - Add new component: `components/ErrorBoundary.jsx`
   - Wrap `<Routes>` in `App.jsx` and surface actionable API/auth errors instead of silent console logs.
 

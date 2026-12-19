@@ -50,12 +50,10 @@ export function AuthProvider({ children }) {
       const userCredential = await signInWithPopup(auth, googleProvider);
       const firebaseUser = userCredential.user;
 
-      // 2. Send user details to backend gateway
+      // 2. Verify Firebase ID token on the backend gateway
+      const idToken = await firebaseUser.getIdToken();
       const response = await api.post("/api/auth/login", {
-        fullname: firebaseUser.displayName || "Agentra User",
-        email: firebaseUser.email,
-        avatar: firebaseUser.photoURL || "",
-        firebase_id: firebaseUser.uid,
+        id_token: idToken,
       });
 
       setUser(response.data.user || response.data);

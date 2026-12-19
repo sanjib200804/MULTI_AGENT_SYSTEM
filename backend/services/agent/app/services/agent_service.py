@@ -1,8 +1,29 @@
+import os
+import time
+import uuid
 import httpx
 
 from workflows.graph import graph
 from utils.memory import add_message
 from core.settings import settings
+from core.telemetry import log_event, new_run_id
+
+
+def _provider_auth_hint() -> str:
+    provider = (os.getenv("LLM_PROVIDER") or settings.LLM_PROVIDER or "openai").strip().lower()
+    key_env_map = {
+        "openai": "OPENAI_API_KEY",
+        "groq": "GROQ_API_KEY",
+        "mistral": "MISTRAL_API_KEY",
+        "gemini": "GOOGLE_API_KEY",
+    }
+    key_name = key_env_map.get(provider, "OPENAI_API_KEY")
+    return (
+        f"⚠️ **Authentication Failed (401)**\n\n"
+        f"The configured LLM provider (`{provider}`) rejected the request because `{key_name}` "
+        f"is missing, invalid, or unsupported.\n\n"
+        f"Update `{key_name}` in `backend/services/agent/.env` and restart the Agent Service."
+    )
 
 
 def _extract_text(ai_response) -> str:
@@ -33,6 +54,19 @@ async def agent(
     file=None
 ):
 
+    run_id = new_run_id()
+    started_at = time.perf_counter()
+    provider = (os.getenv("LLM_PROVIDER") or settings.LLM_PROVIDER or "openai").strip().lower()
+    log_event(
+        "run.started",
+        run_id=run_id,
+        conversation_id=conversation_id,
+        user_id=user_id,
+        selected_agent=selected_agent,
+        provider=provider,
+        has_file=file is not None,
+    )
+
     file_dict = None
     try:
 
@@ -50,8 +84,6 @@ async def agent(
             response.raise_for_status()
 
         if file is not None:
-            import os
-            import uuid
             temp_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "temp")
             os.makedirs(temp_dir, exist_ok=True)
 
@@ -76,25 +108,34 @@ async def agent(
                 "user_id": user_id,
                 "file": file_dict
             })
-            print("result:", result)
             ai_text = _extract_text(result.get("ai_response", ""))
             images = result.get("images", [])
             artifacts = result.get("artifacts", [])
+            log_event(
+                "run.completed",
+                run_id=run_id,
+                conversation_id=conversation_id,
+                user_id=user_id,
+                agent=result.get("agent", selected_agent),
+                provider=provider,
+                latency_ms=round((time.perf_counter() - started_at) * 1000, 1),
+                images_count=len(images),
+                artifacts_count=len(artifacts),
+            )
         except Exception as graph_err:
-            print(f"Agent Controller Error: {graph_err}")
             err_str = str(graph_err)
-            if any(k in err_str for k in ["UNAUTHENTICATED", "401", "ACCESS_TOKEN_TYPE_UNSUPPORTED", "Invalid API Key"]):
-                ai_text = (
-                    "⚠️ **Authentication Failed (401 UNAUTHENTICATED)**\n\n"
-                    "The LLM provider rejected the request because the current `GOOGLE_API_KEY` is invalid or unsupported.\n\n"
-                    "**To resolve this:**\n"
-                    "1. Visit [Google AI Studio](https://aistudio.google.com/app/apikey) and create an API key (starts with `AIzaSy...`).\n"
-                    "2. Open `backend/services/agent/.env` and replace `GOOGLE_API_KEY` with your valid key:\n"
-                    "   ```env\n"
-                    "   GOOGLE_API_KEY=AIzaSyYourGeneratedKeyHere...\n"
-                    "   ```\n"
-                    "3. Save the file and submit your message again."
-                )
+            log_event(
+                "run.error",
+                run_id=run_id,
+                conversation_id=conversation_id,
+                user_id=user_id,
+                selected_agent=selected_agent,
+                provider=provider,
+                latency_ms=round((time.perf_counter() - started_at) * 1000, 1),
+                error=err_str,
+            )
+            if any(k in err_str for k in ["UNAUTHENTICATED", "401", "ACCESS_TOKEN_TYPE_UNSUPPORTED", "Invalid API Key", "invalid_api_key"]):
+                ai_text = _provider_auth_hint()
             else:
                 ai_text = f"⚠️ **Agent Execution Error**: {err_str}"
             images = []
@@ -129,6 +170,7 @@ async def agent(
             print(f"Warning: Failed to save assistant message to chat-service: {save_err}")
 
         return {
+            "run_id": run_id,
             "answer": ai_text,
             "images": images,
             "artifacts": artifacts

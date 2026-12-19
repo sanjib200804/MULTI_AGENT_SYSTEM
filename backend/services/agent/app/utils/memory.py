@@ -41,7 +41,8 @@ async def add_message(conversation_id:str , role:str, content:str):
 
     await redis_client.set(
         key,
-        json.dumps(messages)
+        json.dumps(messages),
+        ex=24 * 60 * 60
     )    
 
 

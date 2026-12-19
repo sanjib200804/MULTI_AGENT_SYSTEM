@@ -6,6 +6,7 @@ import NavBar from './components/NavBar'
 import LenisScroll from './components/LenisScroll'
 import AuthModal from './components/AuthModal'
 import SnowfallBackground from './components/SnowfallBackground'
+import ErrorBoundary from './components/ErrorBoundary'
 
 const App = () => {
   return (
@@ -14,13 +15,15 @@ const App = () => {
       <LenisScroll />
       <AuthModal />
       <NavBar />
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/features" element={<Home />} />
-        <Route path="/pricing" element={<Home />} />
-        <Route path="/contact" element={<Home />} />
-        <Route path="/dashboard" element={<Chat />} />
-      </Routes>
+      <ErrorBoundary>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/features" element={<Home />} />
+          <Route path="/pricing" element={<Home />} />
+          <Route path="/contact" element={<Home />} />
+          <Route path="/dashboard" element={<Chat />} />
+        </Routes>
+      </ErrorBoundary>
     </>
   )
 }

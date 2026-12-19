@@ -72,7 +72,7 @@ class AuthServices:
         await self.session_repository.save_refresh_token(
             user_id=user.id,
             refresh_token=refresh_token,
-            expire_seconds=7 * 24 * 60 * 60 * 1000
+            expire_seconds=settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60
         )
 
         return {
@@ -95,7 +95,7 @@ class AuthServices:
         await self.session_repository.save_refresh_token(
             user_id=user.id,
             refresh_token=refresh_token,
-            expire_seconds=7 * 24 * 60 * 60 * 1000
+            expire_seconds=settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60
         )
 
         return {
@@ -125,16 +125,19 @@ class AuthServices:
 
     async def refresh_access_token(self, refresh_token: str) -> dict:
         from uuid import UUID
+        from fastapi import HTTPException
         try:
             payload = decode_token(refresh_token)
             if payload.get("type") != "refresh":
-                from fastapi import HTTPException
                 raise HTTPException(status_code=401, detail="Invalid refresh token")
 
             user_id = payload.get("sub")
+            stored_token = await self.session_repository.get_refresh_token(user_id)
+            if not stored_token or stored_token != refresh_token:
+                raise HTTPException(status_code=401, detail="Refresh token revoked or expired")
+
             user = self.user_repository.get_by_id(UUID(user_id))
             if not user:
-                from fastapi import HTTPException
                 raise HTTPException(status_code=401, detail="User not found")
 
             access_token = create_access_token(user.id, user.email)
@@ -142,8 +145,9 @@ class AuthServices:
                 "user": UserResponse.model_validate(user),
                 "access_token": access_token
             }
+        except HTTPException:
+            raise
         except Exception as e:
-            from fastapi import HTTPException
             raise HTTPException(status_code=401, detail=f"Token refresh failed: {str(e)}")
 
     
