@@ -68,7 +68,7 @@ export default function NavBar() {
     }
   };
 
-  const userCredits = user?.credits ?? user?.credit ?? 100;
+  const userTokens = user?.tokens ?? 10000;
   const userName = user?.fullname || user?.displayName || user?.name || "User";
   const userEmail = user?.email || "";
   const userAvatar = user?.avatar || user?.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(userName)}`;
@@ -136,8 +136,8 @@ export default function NavBar() {
           {user && (
             <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/[0.04] dark:bg-white/[0.06] border border-black/10 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-zinc-300">
               <Coins size={14} className="text-slate-700 dark:text-zinc-300" />
-              <span>Credits:</span>
-              <span className="font-bold text-slate-900 dark:text-white">{userCredits}</span>
+              <span>Tokens:</span>
+              <span className="font-bold text-slate-900 dark:text-white">{userTokens.toLocaleString()}</span>
             </div>
           )}
 
@@ -248,8 +248,8 @@ export default function NavBar() {
           {user ? (
             <>
               <div className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs font-medium text-zinc-300">
-                <span>Credits Balance</span>
-                <span className="font-bold text-white">{userCredits}</span>
+                <span>Tokens Remaining</span>
+                <span className="font-bold text-white">{userTokens.toLocaleString()}</span>
               </div>
               <Link
                 to="/dashboard"

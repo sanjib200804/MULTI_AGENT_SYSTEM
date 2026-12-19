@@ -6,7 +6,7 @@ from pydantic import BaseModel, EmailStr, ConfigDict
 class UserBase(BaseModel):
     fullname: str
     email: EmailStr
-    avatar : str
+    avatar: str
 
 
 class UserCreate(UserBase):
@@ -15,8 +15,9 @@ class UserCreate(UserBase):
 
 class UserResponse(UserBase):
     id: UUID
-    credits : int
-    totalCredits : int
+    tokens: int
+    token_limit: int
+    tokens_reset_at: datetime
     created_at: datetime
     model_config = ConfigDict(from_attributes=True)
 
@@ -24,3 +25,7 @@ class UserResponse(UserBase):
 class TokenLoginRequest(BaseModel):
     id_token: str
 
+
+class ConsumeTokensRequest(BaseModel):
+    user_id: UUID
+    tokens_used: int

@@ -10,6 +10,7 @@ from utils.memory import add_message
 from core.settings import settings
 from core.telemetry import log_event, new_run_id
 from schemas.events import format_sse
+from utils.context_budget import estimate_tokens
 
 # Only stream live LLM tokens from user-facing prose nodes.
 # Nodes like router, pdf, ppt, vision, and website use the LLM to generate
@@ -264,6 +265,26 @@ async def stream_agent(
         has_file=file is not None,
     )
 
+    # Check 5-hour token quota before executing the LLM run
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            quota_res = await client.get(f"{settings.AUTH_SERVICE}/auth/tokens/{user_id}")
+            if quota_res.status_code == 200:
+                quota = quota_res.json()
+                if int(quota.get("tokens", 0)) <= 0:
+                    reset_at = quota.get("tokens_reset_at", "")
+                    yield format_sse(
+                        "run.error",
+                        run_id=run_id,
+                        code="TOKEN_LIMIT_EXCEEDED",
+                        message=f"You are out of tokens. Your quota resets every 5 hours (next reset: {reset_at}).",
+                        tokens_reset_at=reset_at,
+                        retryable=False,
+                    )
+                    return
+    except Exception as quota_err:
+        log_event("token.check_warning", run_id=run_id, error=str(quota_err))
+
     yield format_sse(
         "run.started",
         run_id=run_id,
@@ -439,6 +460,26 @@ async def stream_agent(
                 log_event("run.save_warning", run_id=run_id, error=str(save_err))
 
         latency_ms = round((time.perf_counter() - started_at) * 1000, 1)
+        input_tokens = estimate_tokens(prompt)
+        output_tokens = estimate_tokens(ai_text)
+        total_tokens = input_tokens + output_tokens
+        tokens_remaining = None
+        tokens_reset_at = None
+
+        if total_tokens > 0:
+            try:
+                async with httpx.AsyncClient(timeout=10.0) as client:
+                    consume_res = await client.post(
+                        f"{settings.AUTH_SERVICE}/auth/tokens/consume",
+                        json={"user_id": user_id, "tokens_used": total_tokens},
+                    )
+                    if consume_res.status_code == 200:
+                        consume_data = consume_res.json()
+                        tokens_remaining = consume_data.get("tokens")
+                        tokens_reset_at = consume_data.get("tokens_reset_at")
+            except Exception as consume_err:
+                log_event("token.consume_warning", run_id=run_id, error=str(consume_err))
+
         if not cancelled:
             log_event(
                 "run.completed",
@@ -449,6 +490,9 @@ async def stream_agent(
                 provider=provider,
                 stream=True,
                 latency_ms=latency_ms,
+                input_tokens=input_tokens,
+                output_tokens=output_tokens,
+                tokens_remaining=tokens_remaining,
                 images_count=len(images),
                 artifacts_count=len(artifacts),
             )
@@ -459,6 +503,13 @@ async def stream_agent(
                 images=images,
                 artifacts=artifacts,
                 latency_ms=latency_ms,
+                usage={
+                    "input_tokens": input_tokens,
+                    "output_tokens": output_tokens,
+                    "total_tokens": total_tokens,
+                },
+                tokens_remaining=tokens_remaining,
+                tokens_reset_at=tokens_reset_at,
             )
 
     except Exception as graph_err:

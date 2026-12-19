@@ -24,7 +24,18 @@ export default function Sidebar({
   lastRunInfo,
 }) {
   const userInitials = (user?.fullname || user?.displayName || user?.name || "U").slice(0, 1).toUpperCase();
-  const userCredits = user?.credits ?? user?.credit ?? 100;
+  const userTokens = user?.tokens ?? 10000;
+  const tokenLimit = user?.token_limit ?? 10000;
+  const formatResetCountdown = (iso) => {
+    if (!iso) return "";
+    const diffMs = new Date(iso).getTime() - Date.now();
+    if (diffMs <= 0) return "Resetting soon";
+    const totalMin = Math.ceil(diffMs / 60000);
+    const h = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    return h > 0 ? `Resets in ${h}h ${m}m` : `Resets in ${m}m`;
+  };
+  const resetLabel = userTokens <= 0 ? formatResetCountdown(user?.tokens_reset_at) : "";
 
   return (
     <>
@@ -175,10 +186,22 @@ export default function Sidebar({
           </div>
         )}
         <div className="flex items-center justify-between px-3.5 py-2 border-t border-slate-200 dark:border-white/[0.08] bg-slate-50/70 dark:bg-zinc-950">
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/[0.04] dark:bg-white/[0.06] border border-black/10 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-zinc-300">
-            <Coins size={13} className="text-slate-700 dark:text-zinc-300" />
-            <span>Credits:</span>
-            <span className="font-bold text-slate-900 dark:text-white">{userCredits}</span>
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/[0.04] dark:bg-white/[0.06] border border-black/10 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-zinc-300">
+              <Coins size={13} className="text-slate-700 dark:text-zinc-300 shrink-0" />
+              <span>Tokens:</span>
+              <span className="font-bold text-slate-900 dark:text-white">
+                {userTokens.toLocaleString()}
+              </span>
+              <span className="text-[10px] text-slate-400 dark:text-zinc-500">
+                / {(tokenLimit / 1000).toFixed(0)}k
+              </span>
+            </div>
+            {resetLabel && (
+              <span className="text-[10px] font-mono text-rose-500 dark:text-rose-400 px-1">
+                {resetLabel}
+              </span>
+            )}
           </div>
           <ThemeToggle />
         </div>
