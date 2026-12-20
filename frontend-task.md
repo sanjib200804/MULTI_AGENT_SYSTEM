@@ -56,7 +56,7 @@
   - Tests: Vitest tests for status transitions and truncation toggle.
   - Depends on: B1
 
-- [ ] B3 (P0, M) Approval Card & Run Controls
+- [x] B3 (P0, M) Approval Card & Run Controls
   - Why: Safe human-in-the-loop gating for commands/diffs plus mid-run steering.
   - Files: `frontend/src/features/chat/ApprovalCard.tsx`, `frontend/src/features/chat/RunControls.tsx`
   - Acceptance criteria: Shows command/diff, risk badge, Approve / Reject / Allow for session, keyboard shortcuts; Stop (`Esc`), steer mid-run, regenerate, edit-and-resend.
