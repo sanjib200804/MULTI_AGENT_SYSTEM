@@ -63,7 +63,7 @@
   - Tests: Vitest tests for approval actions; Playwright `approve-tool` flow.
   - Depends on: B1
 
-- [ ] B4 (P0, M) Input Dock, Model Selector & Usage Meter
+- [x] B4 (P0, M) Input Dock, Model Selector & Usage Meter
   - Why: Keyboard-first prompting with `/` commands, `@` mentions, and budget visibility.
   - Files: `frontend/src/features/chat/ChatInputDock.tsx`, `frontend/src/features/chat/ModelSelector.tsx`, `frontend/src/features/chat/UsageMeter.tsx`
   - Acceptance criteria: `/` slash command & skill autocomplete, `@` file mentions, attachments, model selector, usage meter with 80% warn & 100% cap alert.
