@@ -537,3 +537,54 @@ html.light .bg-diamond-mesh,
     animation: none;
     mix-blend-mode: normal;
 }
+
+
+/* ===================================================
+   Agentra Developer UI Design Tokens (Milestone A2)
+   =================================================== */
+:root {
+    --bg-canvas: #f8fafc;
+    --bg-surface: #ffffff;
+    --bg-elevated: #f1f5f9;
+    --bg-hover: #e2e8f0;
+    --border-subtle: rgba(15, 23, 42, 0.08);
+    --border-default: rgba(15, 23, 42, 0.14);
+    --border-focus: #4288BC;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+    --accent: #4288BC;
+    --success: #10B981;
+    --warn: #F59E0B;
+    --danger: #EF4444;
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 8px;
+    --z-base: 0;
+    --z-sticky: 10;
+    --z-drawer: 30;
+    --z-modal: 40;
+    --z-toast: 50;
+    --z-palette: 60;
+}
+
+.dark {
+    --bg-canvas: #09090b;
+    --bg-surface: #111114;
+    --bg-elevated: #18181b;
+    --bg-hover: #27272a;
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --border-default: rgba(255, 255, 255, 0.14);
+    --border-focus: #4288BC;
+    --text-primary: #f4f4f5;
+    --text-secondary: #a1a1aa;
+    --text-muted: #71717a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
