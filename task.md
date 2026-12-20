@@ -285,7 +285,7 @@ S = <½ day · M = 1–2 days · L = 3+ days
   - Tests: Mocked provider API deploy + rollback tests.
   - Depends on: T13, T32
 
-- [ ] T40 (P2, L) **Autonomous Background Work** (GitHub issue→PR, PR review bot, cron tasks)
+- [x] T40 (P2, L) **Autonomous Background Work** (GitHub issue→PR, PR review bot, cron tasks)
   - Why: Extends Agentra to run unattended on queues/schedules.
   - Files/areas: `backend/services/worker/`, `backend/services/agent/app/routes/webhooks.py`
   - Acceptance criteria: Redis-backed job worker runs issue→PR and scheduled tasks using headless ReAct graph.
