@@ -33,7 +33,7 @@
   - Acceptance criteria: Routes `/`, `/p/:projectId`, `/c/:conversationId`, `/settings`, `/marketplace`, `/share/:id` with auth guard and `/dashboard` redirect; collapsible/resizable sidebar & right pane; mobile bottom nav + drawers usable at 360px; shortcuts `Cmd/Ctrl+K`, `Esc`, `Cmd/Ctrl+B`, `Cmd/Ctrl+J`, `?` working; `SnowfallBackground` & `LenisScroll` isolated to marketing routes.
   - Subtasks (extract out of `Chat.jsx` piece by piece, one commit per extraction, behavior unchanged):
     - [x] A4.1 Extract UI/panel/navigation state from `Chat.jsx` into `useAppStore.js`
-    - [ ] A4.2 Extract SSE streaming & abort/steer logic from `Chat.jsx` into `useAgentStream.js` hook
+    - [x] A4.2 Extract SSE streaming & abort/steer logic from `Chat.jsx` into `useAgentStream.js` hook
     - [ ] A4.3 Extract conversation/message CRUD from `Chat.jsx` into TanStack Query hooks
   - Tests: Route & auth guard tests, shortcut trigger tests.
   - Depends on: A2, A3

@@ -8,7 +8,7 @@ import { Sparkles, Menu, PanelLeft } from "lucide-react";
 import MessageList from "../components/chat/MessageList";
 import ChatInputDock from "../components/chat/ChatInputDock";
 import ArtifactPane from "../components/chat/ArtifactPane";
-import { streamAgent } from "../utils/agentStream";
+import { useAgentStream } from "../hooks/useAgentStream";
 import { useAppStore } from "../stores/useAppStore";
 
 const NODE_STATUS_LABELS = {
@@ -54,7 +54,12 @@ export default function Chat() {
     const [paneArtifacts, setPaneArtifacts] = useState([]);
     const [activeArtifactIdx, setActiveArtifactIdx] = useState(0);
     const [lastRunInfo, setLastRunInfo] = useState(null);
-    const abortControllerRef = useRef(null);
+    const {
+        stop: stopStream,
+        createController,
+        clearController,
+        startStream,
+    } = useAgentStream();
 
     // Dynamic Backend State
     const [conversations, setConversations] = useState([]);
@@ -317,11 +322,7 @@ export default function Chat() {
         const trimmed = textToSend.trim();
         if (!trimmed && !selectedFile) return;
 
-        if (abortControllerRef.current) {
-            abortControllerRef.current.abort();
-        }
-        const controller = new AbortController();
-        abortControllerRef.current = controller;
+        const controller = createController();
 
         setInputMessage("");
         setIsThinking(true);
@@ -390,7 +391,7 @@ export default function Chat() {
 
             const INTERNAL_GRAPH_NODES = new Set(["router", "context_builder", "model", "tools", "extract_artifacts", "chat"]);
 
-            await streamAgent({
+            await startStream({
                 formData,
                 signal: controller.signal,
                 onToolCall: (evt) => {
@@ -513,9 +514,7 @@ export default function Chat() {
                 created_at: new Date().toISOString(),
             }]);
         } finally {
-            if (abortControllerRef.current === controller) {
-                abortControllerRef.current = null;
-            }
+            clearController(controller);
             setIsThinking(false);
             setThinkingLabel("Thinking...");
             setMessages(prev =>
