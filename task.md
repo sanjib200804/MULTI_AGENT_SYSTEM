@@ -221,7 +221,7 @@ S = <½ day · M = 1–2 days · L = 3+ days
   - Tests: RBAC authorization unit tests.
   - Depends on: T19
 
-- [ ] T31 (P2, S) Consolidate one-command Docker Compose setup and deployment docs
+- [x] T31 (P2, S) Consolidate one-command Docker Compose setup and deployment docs
   - Why: Rename/document `backend/getaway` path cleanly and document prod TLS/secrets setup.
   - Files/areas: `docker-compose.yml`, `README.md`, `docs/DEPLOY.md`
   - Acceptance criteria: Fresh clone boots with `cp .env.example .env && docker compose up --build` and passes health checks.
