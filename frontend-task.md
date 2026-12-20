@@ -74,7 +74,7 @@
 
 ## Milestone C: Workspace (files, Monaco, diff viewer, terminal, preview)
 
-- [ ] C1 (P0, L) Virtualized File Tree & Lazy-Loaded Monaco Editor
+- [x] C1 (P0, L) Virtualized File Tree & Lazy-Loaded Monaco Editor
   - Why: Replace textarea stub with real multi-tab code editing.
   - Files: `frontend/src/features/workspace/FileTree.tsx`, `frontend/src/features/workspace/CodeEditor.tsx`
   - Acceptance criteria: Virtualized file tree, lazy-loaded `@monaco-editor/react` with tabs, dirty indicator, save, diff-against-agent-version, read-only lock while agent edits.
