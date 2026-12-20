@@ -8,6 +8,8 @@ import AuthModal from "./components/AuthModal";
 import SnowfallBackground from "./components/SnowfallBackground";
 import ErrorBoundary from "./components/ErrorBoundary";
 import RequireAuth from "./components/RequireAuth";
+import SettingsPage from "./features/settings/SettingsPage";
+import MarketplacePage from "./features/marketplace/MarketplacePage";
 import { EmptyState } from "./components/ui";
 
 const MARKETING_PATHS = new Set(["/", "/features", "/pricing", "/contact"]);
@@ -63,10 +65,7 @@ const App = () => {
             path="/settings"
             element={
               <RequireAuth>
-                <PlaceholderScreen
-                  title="Settings"
-                  description="Models, BYO keys, budgets, permissions, teams, and API keys (Milestone E1)."
-                />
+                <SettingsPage />
               </RequireAuth>
             }
           />
@@ -74,10 +73,7 @@ const App = () => {
             path="/marketplace"
             element={
               <RequireAuth>
-                <PlaceholderScreen
-                  title="Marketplace"
-                  description="Discover, install, and manage Agentra plugins (Milestone E3)."
-                />
+                <MarketplacePage />
               </RequireAuth>
             }
           />

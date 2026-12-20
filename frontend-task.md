@@ -138,21 +138,21 @@
 
 ## Milestone E: Platform (settings, marketplace, GitHub, share/fork, multiplayer, deploy)
 
-- [ ] E1 (P1, M) Settings (Models, BYO Keys, Budgets, Permissions, Teams, API Keys)
+- [x] E1 (P1, M) Settings (Models, BYO Keys, Budgets, Permissions, Teams, API Keys)
   - Why: Centralize workspace & account configuration.
   - Files: `frontend/src/features/settings/SettingsPage.tsx`
   - Acceptance criteria: Tabbed settings for models, BYO keys, budget caps, permission rules, teams, API keys.
   - Tests: Vitest form validation tests.
   - Depends on: A2, A3
 
-- [ ] E2 (P2, M) Deploy Modal & GitHub Connect
+- [x] E2 (P2, M) Deploy Modal & GitHub Connect
   - Why: One-click preview/deploy and repo cloning.
   - Files: `frontend/src/features/workspace/DeployModal.tsx`, `frontend/src/features/workspace/GitHubConnect.tsx`
   - Acceptance criteria: Deploy modal with preview URL & rollback; GitHub OAuth connect & repo clone.
   - Tests: Vitest modal state tests.
   - Depends on: A4
 
-- [ ] E3 (P2, M) Marketplace, Share/Fork & Multiplayer Presence
+- [x] E3 (P2, M) Marketplace, Share/Fork & Multiplayer Presence
   - Why: Extensibility and collaborative sessions.
   - Files: `frontend/src/features/marketplace/MarketplacePage.tsx`, `frontend/src/features/chat/ShareModal.tsx`, `frontend/src/features/chat/PresenceBar.tsx`
   - Acceptance criteria: Plugin install/enable/disable; share/fork links; presence avatars + step comments.
