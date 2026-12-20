@@ -113,7 +113,7 @@
   - Tests: Vitest tests for live task status updates.
   - Depends on: A4, B1
 
-- [ ] D2 (P1, M) Run Timeline & Branch Compare
+- [x] D2 (P1, M) Run Timeline & Branch Compare
   - Why: Time-travel debugging and side-by-side run comparison.
   - Files: `frontend/src/features/timeline/RunTimeline.tsx`, `frontend/src/features/timeline/BranchCompare.tsx`
   - Acceptance criteria: Checkpoint scrubber, fork from any step, side-by-side diff, cost, and verification comparison.
