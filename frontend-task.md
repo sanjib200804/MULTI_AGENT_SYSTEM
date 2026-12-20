@@ -49,7 +49,7 @@
   - Tests: Vitest render & copy-button tests.
   - Depends on: A3, A4
 
-- [ ] B2 (P0, M) Plan Card, Tool Call Cards & Verification Badges
+- [x] B2 (P0, M) Plan Card, Tool Call Cards & Verification Badges
   - Why: Give developers full visibility into agent execution, tool output, and verification.
   - Files: `frontend/src/features/chat/PlanCard.tsx`, `frontend/src/features/chat/ToolCallCard.tsx`, `frontend/src/features/chat/VerificationBadge.tsx`
   - Acceptance criteria: Live `plan.update` checklist; collapsible tool cards with live `tool.output` auto-scroll & truncation; verification pills (`tests`, `lint`, `typecheck`, `build`) with retry count & evidence drawer.
