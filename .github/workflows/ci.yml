@@ -17,13 +17,13 @@ jobs:
       - name: Install test dependencies
         run: pip install pytest pytest-asyncio ruff langchain-core pydantic pydantic-settings httpx fastapi redis sqlalchemy
       - name: Lint with ruff
-        run: ruff check backend/getaway/app backend/services/chat/app/routes/chat_router.py backend/services/agent/app/workflows/react_graph.py backend/services/agent/app/sandbox/manager.py backend/services/agent/app/mcp/client.py backend/tests
+        run: ruff check backend/gateway/app backend/services/chat/app/routes/chat_router.py backend/services/agent/app/workflows/react_graph.py backend/services/agent/app/sandbox/manager.py backend/services/agent/app/mcp/client.py backend/tests
       - name: Compile Python modules
         run: |
           python -m py_compile \
-            backend/getaway/app/main.py \
-            backend/getaway/app/routes/agent.py \
-            backend/getaway/app/middlewares/rate_limit.py \
+            backend/gateway/app/main.py \
+            backend/gateway/app/routes/agent.py \
+            backend/gateway/app/middlewares/rate_limit.py \
             backend/services/auth/app/main.py \
             backend/services/auth/app/models/user_model.py \
             backend/services/auth/app/routes/auth_routes.py \

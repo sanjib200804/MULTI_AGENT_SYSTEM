@@ -132,7 +132,7 @@ services:
 
   gateway-service:
     build:
-      context: ./backend/getaway
+      context: ./backend/gateway
     container_name: agentra_gateway
     restart: always
     ports:

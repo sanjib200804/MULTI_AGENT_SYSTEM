@@ -192,7 +192,7 @@ MULTI AGENT AI SYSTEM/
 │   │   └── redis/
 │   │       └── redis.py
 │   │
-│   ├── getaway/                    # API Gateway (Port 8000)
+│   ├── gateway/                    # API Gateway (Port 8000)
 │   │   ├── Dockerfile
 │   │   ├── requirements.txt
 │   │   ├── .env.example
@@ -313,7 +313,7 @@ DATABASE_URL="postgresql+psycopg2://postgres:yourpassword@localhost:5432/Agentra
 REDIS_URL="redis://localhost:6379"
 ```
 
-### 4. API Gateway (`backend/getaway/.env`)
+### 4. API Gateway (`backend/gateway/.env`)
 ```env
 PORT=8000
 AUTH_SERVICE_URL="http://127.0.0.1:8001"
@@ -398,7 +398,7 @@ source venv/bin/activate
 pip install -r backend/services/agent/requirements.txt
 pip install -r backend/services/auth/requirements.txt
 pip install -r backend/services/chat/requirements.txt
-pip install -r backend/getaway/requirements.txt
+pip install -r backend/gateway/requirements.txt
 ```
 
 #### Step 3: Run Backend Services (in separate terminals)
@@ -416,7 +416,7 @@ cd backend/services/agent
 uvicorn app.main:app --host 127.0.0.1 --port 8003 --reload
 
 # Terminal 4: API Gateway (Port 8000)
-cd backend/getaway
+cd backend/gateway
 uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
@@ -494,7 +494,7 @@ docker start agentra_redis || docker run -d --name agentra_redis -p 6379:6379 re
 <details>
 <summary><b>4. CORS errors when calling the API Gateway</b></summary>
 
-Make sure `CORS_ORIGINS` in `backend/getaway/.env` contains your frontend URL:
+Make sure `CORS_ORIGINS` in `backend/gateway/.env` contains your frontend URL:
 ```env
 CORS_ORIGINS="http://localhost:5173,http://localhost:5174,http://localhost:80"
 ```

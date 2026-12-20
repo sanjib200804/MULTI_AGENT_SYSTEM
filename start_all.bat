@@ -157,7 +157,7 @@ start "Agentra - Chat Service (8002)" cmd /k "title Agentra - Chat Service (8002
 start "Agentra - Agent Service (8003)" cmd /k "title Agentra - Agent Service (8003) && cd /d "%ROOT_DIR%\backend\services\agent" && %INIT_CMD% && python -m uvicorn app.main:app --host 127.0.0.1 --port 8003 --reload"
 
 :: 4. API Gateway Service (Port 8000)
-start "Agentra - Gateway Service (8000)" cmd /k "title Agentra - Gateway Service (8000) && cd /d "%ROOT_DIR%\backend\getaway" && %INIT_CMD% && python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload"
+start "Agentra - Gateway Service (8000)" cmd /k "title Agentra - Gateway Service (8000) && cd /d "%ROOT_DIR%\backend\gateway" && %INIT_CMD% && python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload"
 
 :: 5. Frontend Service (Vite)
 netstat -ano | findstr :5173 | findstr LISTENING >nul 2>&1
