@@ -243,7 +243,7 @@ S = <½ day · M = 1–2 days · L = 3+ days
   - Tests: Integration test running 2 parallel worktree tasks and merging cleanly.
   - Depends on: T13, T32
 
-- [ ] T34 (P1, S) **Cost-Aware Model Router** (role-based routing, budget caps, BYO keys, Ollama/local)
+- [x] T34 (P1, S) **Cost-Aware Model Router** (role-based routing, budget caps, BYO keys, Ollama/local)
   - Why: `get_llm_model(agent)` ignores role; users want cheap models for edits and strong models for planning/review.
   - Files/areas: `backend/services/agent/app/config/llmModels.py`, `backend/services/agent/app/config/model_router.py`, `frontend/src/components/settings/ModelSettings.jsx`
   - Acceptance criteria: Routes by role/complexity, enforces per-run USD budget cap, supports encrypted BYO keys and local OpenAI-compatible endpoints.
