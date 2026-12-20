@@ -236,7 +236,7 @@ S = <½ day · M = 1–2 days · L = 3+ days
   - Tests: Test with intentionally broken code verifying self-heal loop passes on retry 2.
   - Depends on: T8, T9
 
-- [ ] T33 (P0, L) **Visible Agent Team** (PM supervisor + parallel workers on isolated git worktrees + live board) — *land right after T32*
+- [x] T33 (P0, L) **Visible Agent Team** (PM supervisor + parallel workers on isolated git worktrees + live board) — *land right after T32*
   - Why: Flagship Agentra differentiator turning single-agent chat into a real engineering org.
   - Files/areas: `backend/services/agent/app/workflows/team_graph.py`, `backend/services/chat/app/models/team_model.py`, `frontend/src/components/team/TeamBoard.jsx`
   - Acceptance criteria: PM decomposes prompt into task DAG; `backend`/`frontend`/`tester`/`reviewer` run in parallel on isolated git worktrees; live Kanban board shows status, handoffs, blockers, and per-agent chat.
