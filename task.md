@@ -207,7 +207,7 @@ S = <½ day · M = 1–2 days · L = 3+ days
   - Tests: Dry-run mode passes in CI without paid API keys.
   - Depends on: T8
 
-- [ ] T29 (P1, M) Add OpenTelemetry tracing & optional Langfuse exporter + run replay API
+- [x] T29 (P1, M) Add OpenTelemetry tracing & optional Langfuse exporter + run replay API
   - Why: Debugging multi-step agent failures requires span trees across gateway → agent → tools.
   - Files/areas: `backend/services/agent/app/core/telemetry.py`, `backend/services/chat/app/routes/chat_router.py`
   - Acceptance criteria: Trace IDs propagated end-to-end; `GET /runs/{run_id}/trace` returns ordered spans for UI replay.

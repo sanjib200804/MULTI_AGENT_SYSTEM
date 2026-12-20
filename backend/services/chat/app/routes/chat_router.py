@@ -705,3 +705,49 @@ async def share_conversation(
     return {"conversation_id": str(conversation_id), "share_token": share_token, "share_path": f"/share/{share_token}"}
 
 
+@router.get("/runs/{run_id}/trace")
+async def get_run_trace(
+    run_id: str,
+    user_id: UUID = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    from app.models.agent_run_model import AgentRunModel, ToolCallModel
+
+    run = db.query(AgentRunModel).filter(AgentRunModel.run_id == run_id).first()
+    if not run:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Run not found")
+
+    conv_service = ConversationService(db)
+    try:
+        conv_service.get_conversation(conversation_id=run.conversation_id, user_id=user_id)
+    except PermissionError as e:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
+
+    spans = (
+        db.query(ToolCallModel)
+        .filter(ToolCallModel.run_id == run_id)
+        .order_by(ToolCallModel.created_at.asc())
+        .all()
+    )
+    return {
+        "run_id": run.run_id,
+        "status": run.status,
+        "model": run.model,
+        "input_tokens": run.input_tokens,
+        "output_tokens": run.output_tokens,
+        "cost_usd": run.cost_usd,
+        "spans": [
+            {
+                "id": str(s.id),
+                "name": s.name,
+                "status": s.status,
+                "duration_ms": s.duration_ms,
+                "args": s.args_json,
+                "result": s.result_json,
+                "created_at": s.created_at.isoformat() if s.created_at else None,
+            }
+            for s in spans
+        ],
+    }
+
+
