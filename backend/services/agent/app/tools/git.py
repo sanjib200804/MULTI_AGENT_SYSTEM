@@ -87,6 +87,18 @@ def git_create_pr(workspace_id: str, title: str, body: str = "", base: str = "ma
         return json.dumps({"ok": False, "exit_code": -1, "stdout": "", "stderr": str(err)})
 
 
+@tool
+def git_clone(workspace_id: str, repo_url: str, branch: str | None = None) -> str:
+    """Clone an HTTPS git repository into the isolated workspace."""
+    if not repo_url or not repo_url.startswith("https://"):
+        return json.dumps({"ok": False, "error": "Only https:// repository URLs are allowed"})
+    args = ["clone", "--depth", "1"]
+    if branch:
+        args.extend(["--branch", branch])
+    args.extend([repo_url, "."])
+    return json.dumps(_run_git(workspace_id, args, timeout_s=60))
+
+
 GIT_TOOLS = [
     git_status,
     git_diff,
@@ -94,4 +106,5 @@ GIT_TOOLS = [
     git_commit,
     git_push,
     git_create_pr,
+    git_clone,
 ]

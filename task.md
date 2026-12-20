@@ -192,7 +192,7 @@ S = <½ day · M = 1–2 days · L = 3+ days
   - Tests: Vitest tests for meter thresholds and shortcut handler.
   - Depends on: T8
 
-- [ ] T27 (P1, M) Add GitHub OAuth repo connect, clone, and session fork/share links
+- [x] T27 (P1, M) Add GitHub OAuth repo connect, clone, and session fork/share links
   - Why: Users cannot pull existing repos into Agentra or share/fork sessions.
   - Files/areas: `backend/services/auth/`, `backend/services/agent/app/tools/git.py`, `frontend/src/components/Sidebar.jsx`
   - Acceptance criteria: Connect GitHub repo, clone into workspace sandbox, fork conversation, generate read-only share link.

@@ -650,3 +650,58 @@ async def list_conversation_runs(
     ]
 
 
+@router.post("/conversations/{conversation_id}/fork", status_code=status.HTTP_201_CREATED)
+async def fork_conversation(
+    conversation_id: UUID,
+    user_id: UUID = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    from app.models.conversation_model import ConversationModel
+    from app.models.message_model import MessageModel
+
+    conv_service = ConversationService(db)
+    try:
+        orig = conv_service.get_conversation(conversation_id=conversation_id, user_id=user_id)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+    except PermissionError as e:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
+
+    forked = ConversationModel(user_id=user_id, title=f"Fork: {orig.title or 'Chat'}")
+    db.add(forked)
+    db.flush()
+
+    orig_msgs = db.query(MessageModel).filter(MessageModel.conversation_id == conversation_id).all()
+    for m in orig_msgs:
+        db.add(MessageModel(
+            conversation_id=forked.id,
+            role=m.role,
+            content=m.content,
+            images=m.images,
+            artifacts=m.artifacts,
+        ))
+    db.commit()
+    db.refresh(forked)
+    return {"id": str(forked.id), "title": forked.title, "copied_messages": len(orig_msgs)}
+
+
+@router.post("/conversations/{conversation_id}/share")
+async def share_conversation(
+    conversation_id: UUID,
+    user_id: UUID = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    import hashlib
+
+    conv_service = ConversationService(db)
+    try:
+        conv_service.get_conversation(conversation_id=conversation_id, user_id=user_id)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+    except PermissionError as e:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
+
+    share_token = hashlib.sha256(f"{conversation_id}:{user_id}".encode()).hexdigest()[:16]
+    return {"conversation_id": str(conversation_id), "share_token": share_token, "share_path": f"/share/{share_token}"}
+
+
