@@ -292,7 +292,7 @@ S = <½ day · M = 1–2 days · L = 3+ days
   - Tests: Webhook signature verification + mocked job execution test.
   - Depends on: T13, T16, T32
 
-- [ ] T41 (P2, L) **Multiplayer Sessions & Extensibility Marketplace** (shared rooms, comments, plugin SDK)
+- [x] T41 (P2, L) **Multiplayer Sessions & Extensibility Marketplace** (shared rooms, comments, plugin SDK)
   - Why: Team collaboration + community MCP/skill/agent plugins.
   - Files/areas: `backend/services/chat/app/routes/collab_ws.py`, `backend/services/agent/app/plugins/`, `frontend/src/pages/Marketplace.jsx`
   - Acceptance criteria: Real-time shared session presence, step comments, plugin manifest install/enable/disable, and documented headless API SDK.
