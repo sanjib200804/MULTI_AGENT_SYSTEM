@@ -88,7 +88,7 @@
   - Tests: Vitest tests for hunk parsing; Playwright `accept-diff` flow.
   - Depends on: C1
 
-- [ ] C3 (P1, M) xterm.js WebSocket Terminal
+- [x] C3 (P1, M) xterm.js WebSocket Terminal
   - Why: Replace terminal stub with real interactive shell.
   - Files: `frontend/src/features/workspace/TerminalPane.tsx`
   - Acceptance criteria: Lazy-loaded `@xterm/xterm`, authenticated WebSocket, resize, reconnect with backoff, clear, copy.
