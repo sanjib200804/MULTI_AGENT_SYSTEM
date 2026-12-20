@@ -12,7 +12,7 @@ from core.state import AgentState
 from core.telemetry import log_event
 from sandbox.manager import sandbox_manager
 from tools import get_tool_risk, get_tools
-from mcp.client import load_mcp_tools
+from app.mcp.client import load_mcp_tools
 from security.firewall import evaluate_tool_policy
 from utils.context_budget import compact_messages, estimate_total_tokens
 from utils.memory import get_Memory

@@ -53,6 +53,12 @@ def _get_provider_model(provider: str):
     return model
 
 
+from config.model_router import estimate_cost_usd, route_model
+
+
 async def get_llm_model(agent: str):
     provider = os.getenv("LLM_PROVIDER", "openai")
+    if os.getenv("USE_MODEL_ROUTER", "").lower() == "true":
+        routed = route_model(agent, preferred_provider=provider)
+        provider = routed["provider"]
     return _get_provider_model(provider)

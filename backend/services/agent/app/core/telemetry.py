@@ -4,6 +4,8 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
+from app.security.redactor import redact_secrets
+
 logger = logging.getLogger("agentra.telemetry")
 if not logger.handlers:
     handler = logging.StreamHandler()
@@ -18,10 +20,14 @@ def new_run_id() -> str:
 
 
 def log_event(event: str, **fields: Any) -> None:
+    sanitized = {
+        k: redact_secrets(v)[0] if isinstance(v, str) else v
+        for k, v in fields.items()
+    }
     payload = {
         "ts": datetime.now(timezone.utc).isoformat(),
         "event": event,
-        **fields,
+        **sanitized,
     }
     try:
         logger.info(json.dumps(payload, default=str))

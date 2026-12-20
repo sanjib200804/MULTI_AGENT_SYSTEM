@@ -152,13 +152,13 @@ export default function Chat() {
                 const response = await api.get("/api/chat/conversations");
                 const data = Array.isArray(response.data) ? response.data : [];
                 setConversations(data);
-                setActiveConversationId((prev) =>
-                    prev && data.some((c) => c.id === prev)
-                        ? prev
+                const nextId =
+                    activeConversationId && data.some((c) => c.id === activeConversationId)
+                        ? activeConversationId
                         : data.length > 0
                         ? data[0].id
-                        : null
-                );
+                        : null;
+                setActiveConversationId(nextId);
             } catch (error) {
                 console.error("Error fetching conversations:", error);
             }

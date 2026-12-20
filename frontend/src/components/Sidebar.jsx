@@ -1,5 +1,5 @@
-import React from "react";
-import { Link } from "react-router-dom";
+import React, { useState, useRef, useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   SquarePen,
@@ -8,8 +8,13 @@ import {
   MessageSquare,
   PanelLeftClose,
   Coins,
+  Settings,
+  HelpCircle,
+  Sparkles,
+  Mail,
 } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
+import SettingsModal from "./SettingsModal";
 
 export default function Sidebar({
   sidebarOpen,
@@ -23,6 +28,22 @@ export default function Sidebar({
   logout,
   lastRunInfo,
 }) {
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const profileMenuRef = useRef(null);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+    const handleClickOutside = (e) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [profileMenuOpen]);
+
   const userInitials = (user?.fullname || user?.displayName || user?.name || "U").slice(0, 1).toUpperCase();
   const userTokens = user?.tokens ?? 10000;
   const tokenLimit = user?.token_limit ?? 10000;
@@ -185,30 +206,95 @@ export default function Sidebar({
             )}
           </div>
         )}
-        <div className="flex items-center justify-between px-3.5 py-2 border-t border-slate-200 dark:border-white/[0.08] bg-slate-50/70 dark:bg-zinc-950">
-          <div className="flex flex-col gap-0.5 min-w-0">
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/[0.04] dark:bg-white/[0.06] border border-black/10 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-zinc-300">
-              <Coins size={13} className="text-slate-700 dark:text-zinc-300 shrink-0" />
-              <span>Tokens:</span>
-              <span className="font-bold text-slate-900 dark:text-white">
-                {userTokens.toLocaleString()}
-              </span>
-              <span className="text-[10px] text-slate-400 dark:text-zinc-500">
-                / {(tokenLimit / 1000).toFixed(0)}k
-              </span>
-            </div>
-            {resetLabel && (
-              <span className="text-[10px] font-mono text-rose-500 dark:text-rose-400 px-1">
-                {resetLabel}
-              </span>
-            )}
-          </div>
+        <div className="flex items-center justify-end px-3.5 py-2 border-t border-slate-200 dark:border-white/[0.08] bg-slate-50/70 dark:bg-zinc-950">
           <ThemeToggle />
         </div>
 
         {/* User Profile Footer */}
-        <div className="border-t border-slate-200 dark:border-white/[0.08] p-3 bg-slate-50 dark:bg-zinc-950">
-          <div className="flex items-center justify-between px-1">
+        <div ref={profileMenuRef} className="relative border-t border-slate-200 dark:border-white/[0.08] p-3 bg-slate-50 dark:bg-zinc-950">
+          <AnimatePresence>
+            {profileMenuOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: 6, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 6, scale: 0.97 }}
+                transition={{ duration: 0.14 }}
+                className="absolute bottom-full left-3 right-3 mb-2 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-xl overflow-hidden z-50"
+              >
+                <div className="px-3 py-2.5 border-b border-slate-100 dark:border-white/[0.08] flex items-center gap-2">
+                  <Mail size={13} className="text-slate-400 dark:text-zinc-500 shrink-0" />
+                  <span className="text-xs text-slate-600 dark:text-zinc-300 truncate">
+                    {user?.email || "No email"}
+                  </span>
+                </div>
+
+                <div className="p-1.5 space-y-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      setSettingsOpen(true);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-white/10 transition cursor-pointer"
+                  >
+                    <Settings size={14} className="text-slate-500 dark:text-zinc-400" />
+                    Settings
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      navigate("/help");
+                    }}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-white/10 transition cursor-pointer"
+                  >
+                    <HelpCircle size={14} className="text-slate-500 dark:text-zinc-400" />
+                    Help
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      navigate("/pricing");
+                    }}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 transition cursor-pointer"
+                  >
+                    <Sparkles size={14} />
+                    Upgrade plan
+                  </button>
+                </div>
+
+                <div className="p-1.5 border-t border-slate-100 dark:border-white/[0.08]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      logout();
+                    }}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition cursor-pointer"
+                  >
+                    <LogOut size={14} />
+                    Log out
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => setProfileMenuOpen((prev) => !prev)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setProfileMenuOpen((prev) => !prev);
+              }
+            }}
+            className="flex items-center justify-between px-1.5 py-1 rounded-lg hover:bg-slate-200/70 dark:hover:bg-white/[0.06] transition cursor-pointer"
+          >
             <div className="flex items-center gap-2.5 min-w-0">
               {user?.avatar || user?.photoURL ? (
                 <img
@@ -231,7 +317,10 @@ export default function Sidebar({
             </div>
 
             <button
-              onClick={logout}
+              onClick={(e) => {
+                e.stopPropagation();
+                logout();
+              }}
               title="Sign out"
               className="p-1.5 rounded-lg text-slate-500 dark:text-zinc-400 hover:bg-slate-200 dark:hover:bg-white/10 hover:text-red-500 dark:hover:text-red-400 transition cursor-pointer shrink-0"
             >
@@ -240,6 +329,12 @@ export default function Sidebar({
           </div>
         </div>
       </aside>
+      <SettingsModal
+        isOpen={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        user={user}
+        lastRunInfo={lastRunInfo}
+      />
     </>
   );
 }
