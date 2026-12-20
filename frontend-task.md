@@ -95,7 +95,7 @@
   - Tests: Vitest tests for WebSocket reconnect logic.
   - Depends on: A4
 
-- [ ] C4 (P1, M) Sandboxed Live Preview & Click-to-Edit Inspector
+- [x] C4 (P1, M) Sandboxed Live Preview & Click-to-Edit Inspector
   - Why: Visual preview with device presets and direct element-to-prompt editing.
   - Files: `frontend/src/features/workspace/PreviewPane.tsx`, `frontend/src/features/workspace/previewInspector.ts`
   - Acceptance criteria: Sandboxed iframe, device size toggles, reload, open in new tab; inspector overlay sends selector + source hint to agent.
