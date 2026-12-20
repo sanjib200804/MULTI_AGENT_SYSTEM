@@ -34,7 +34,7 @@
   - Subtasks (extract out of `Chat.jsx` piece by piece, one commit per extraction, behavior unchanged):
     - [x] A4.1 Extract UI/panel/navigation state from `Chat.jsx` into `useAppStore.js`
     - [x] A4.2 Extract SSE streaming & abort/steer logic from `Chat.jsx` into `useAgentStream.js` hook
-    - [ ] A4.3 Extract conversation/message CRUD from `Chat.jsx` into TanStack Query hooks
+    - [x] A4.3 Extract conversation/message CRUD from `Chat.jsx` into TanStack Query hooks
   - Tests: Route & auth guard tests, shortcut trigger tests.
   - Depends on: A2, A3
 
