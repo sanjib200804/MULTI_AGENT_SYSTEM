@@ -42,7 +42,7 @@
 
 ## Milestone B: Chat Core (messages, plan, tool cards, approvals, input dock, usage meter)
 
-- [ ] B1 (P0, L) Virtualized Streaming Message List & Markdown
+- [x] B1 (P0, L) Virtualized Streaming Message List & Markdown
   - Why: Prevent full-chat re-renders per token and support long sessions smoothly.
   - Files: `frontend/src/features/chat/MessageList.tsx`, `frontend/src/features/chat/MessageRow.tsx`
   - Acceptance criteria: Virtualized list, memoized rows, sanitized markdown/HTML, code blocks with language label + copy button, ARIA live region.
