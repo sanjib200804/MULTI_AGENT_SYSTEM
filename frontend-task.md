@@ -120,14 +120,14 @@
   - Tests: Playwright `fork-run` flow.
   - Depends on: A4, C2
 
-- [ ] D3 (P1, M) Spec Stepper (`Idea → Tests`)
+- [x] D3 (P1, M) Spec Stepper (`Idea → Tests`)
   - Why: Structured spec-driven workflow with `REQ-ID` traceability.
   - Files: `frontend/src/features/spec/SpecStepper.tsx`
   - Acceptance criteria: 6-stage stepper (`Idea` → `PRD` → `Architecture` → `Tasks` → `Code` → `Tests`), approve/revise gates, `REQ-ID` links.
   - Tests: Vitest tests for gate transitions.
   - Depends on: A4
 
-- [ ] D4 (P2, M) Project Brain & `AGENTS.md` Editor
+- [x] D4 (P2, M) Project Brain & `AGENTS.md` Editor
   - Why: Persistent project memory and agent instructions management.
   - Files: `frontend/src/features/brain/ProjectBrain.tsx`, `frontend/src/features/brain/AgentsMdEditor.tsx`
   - Acceptance criteria: List/search/edit/delete memories (decisions, preferences, lessons); edit & save `AGENTS.md`.
