@@ -1,0 +1,20 @@
+[
+  {
+    "id": "coding_fix_math",
+    "category": "coding",
+    "prompt": "Fix the failing assertion in test_math.py and run pytest.",
+    "expected_tools": ["read_file", "edit_file", "run_command"]
+  },
+  {
+    "id": "rag_cite_source",
+    "category": "rag",
+    "prompt": "Query the architecture PDF for the gateway port.",
+    "expected_tools": ["query_pdf_rag"]
+  },
+  {
+    "id": "doc_gen_summary",
+    "category": "doc_gen",
+    "prompt": "Generate a 1-page PDF summary of Agentra.",
+    "expected_tools": ["generate_pdf"]
+  }
+]

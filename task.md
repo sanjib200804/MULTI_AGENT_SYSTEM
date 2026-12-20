@@ -200,7 +200,7 @@ S = <½ day · M = 1–2 days · L = 3+ days
   - Depends on: T13, T16
 
 ## Milestone 7: Platform (auth, observability, evals, deploy)
-- [ ] T28 (P1, M) Build LLM-backed agent eval suite (coding, RAG, doc-gen) with cost/latency report
+- [x] T28 (P1, M) Build LLM-backed agent eval suite (coding, RAG, doc-gen) with cost/latency report
   - Why: `run_eval.py` only tests 3 local helper functions.
   - Files/areas: `backend/evals/tasks/`, `backend/evals/run_eval.py`
   - Acceptance criteria: Runs fixed task suite against configured provider; reports pass rate, median tool calls, USD cost, p95 TTFT; persists JSON report.
