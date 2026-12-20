@@ -9,6 +9,7 @@ import MessageList from "../components/chat/MessageList";
 import ChatInputDock from "../components/chat/ChatInputDock";
 import ArtifactPane from "../components/chat/ArtifactPane";
 import { streamAgent } from "../utils/agentStream";
+import { useAppStore } from "../stores/useAppStore";
 
 const NODE_STATUS_LABELS = {
     router: "Routing request...",
@@ -38,20 +39,25 @@ export default function Chat() {
     const { user, loading, logout, setIsAuthModalOpen, refetchUser } = useAuthContext();
     const navigate = useNavigate();
 
-    const [sidebarOpen, setSidebarOpen] = useState(typeof window !== "undefined" ? window.innerWidth >= 768 : true);
+    const {
+        sidebarOpen,
+        setSidebarOpen,
+        rightPaneOpen: isPaneOpen,
+        setRightPaneOpen: setIsPaneOpen,
+        activeConversationId,
+        setActiveConversationId,
+    } = useAppStore();
     const [inputMessage, setInputMessage] = useState("");
     const [isThinking, setIsThinking] = useState(false);
     const [thinkingLabel, setThinkingLabel] = useState("Thinking...");
     const [copiedId, setCopiedId] = useState(null);
     const [paneArtifacts, setPaneArtifacts] = useState([]);
     const [activeArtifactIdx, setActiveArtifactIdx] = useState(0);
-    const [isPaneOpen, setIsPaneOpen] = useState(false);
     const [lastRunInfo, setLastRunInfo] = useState(null);
     const abortControllerRef = useRef(null);
 
     // Dynamic Backend State
     const [conversations, setConversations] = useState([]);
-    const [activeConversationId, setActiveConversationId] = useState(null);
     const [messages, setMessages] = useState([]);
     const [selectedAgent, setSelectedAgent] = useState("auto");
     const [selectedFile, setSelectedFile] = useState(null);
