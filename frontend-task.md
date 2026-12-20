@@ -81,7 +81,7 @@
   - Tests: Vitest tests for tab state & dirty tracking.
   - Depends on: A4
 
-- [ ] C2 (P0, M) Unified/Split Diff Viewer with Per-Hunk Accept/Reject
+- [x] C2 (P0, M) Unified/Split Diff Viewer with Per-Hunk Accept/Reject
   - Why: Let developers review and selectively accept agent-generated changes.
   - Files: `frontend/src/features/workspace/DiffViewer.tsx`
   - Acceptance criteria: Lazy-loaded, unified & split views, syntax highlighting, file list with `+/-` counts, per-hunk accept/reject, "Accept all".
