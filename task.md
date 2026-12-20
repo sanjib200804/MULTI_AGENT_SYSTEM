@@ -271,7 +271,7 @@ S = <½ day · M = 1–2 days · L = 3+ days
   - Tests: State-machine test stepping through all gates.
   - Depends on: T11, T32
 
-- [ ] T38 (P1, M) **Failure-to-Test Crystallizer** (auto-generate regression test from self-healed bug)
+- [x] T38 (P1, M) **Failure-to-Test Crystallizer** (auto-generate regression test from self-healed bug)
   - Why: Agentra original differentiator — turns every agent mistake into permanent repo safety.
   - Files/areas: `backend/services/agent/app/workflows/verifier.py`
   - Acceptance criteria: After a failed verification passes on repair, proposes a minimal regression test file in the same diff.

@@ -83,3 +83,20 @@ def format_verification_failure(report: dict[str, Any]) -> str:
         elif c.get("stdout_tail"):
             lines.append(f"  stdout: {c['stdout_tail'][-400:]}")
     return "\n".join(lines)
+
+
+def build_regression_test_prompt(
+    prompt: str,
+    verification_report: dict[str, Any] | None,
+    repair_attempts: int,
+) -> str | None:
+    """
+    When a run failed verification and then passed on repair, return a prompt
+    instructing the agent to crystallize a minimal regression test.
+    """
+    if repair_attempts <= 0 or not verification_report or verification_report.get("status") != "passed":
+        return None
+    return (
+        f"The task '{prompt[:120]}' initially failed verification and was repaired after "
+        f"{repair_attempts} attempt(s). Write a minimal regression test covering this fix."
+    )
