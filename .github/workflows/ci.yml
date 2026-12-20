@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: pip install pytest langchain-core pydantic pydantic-settings
+      - name: Compile Python modules
+        run: |
+          python -m py_compile \
+            backend/getaway/app/main.py \
+            backend/getaway/app/routes/agent.py \
+            backend/getaway/app/middlewares/rate_limit.py \
+            backend/services/auth/app/main.py \
+            backend/services/auth/app/models/user_model.py \
+            backend/services/auth/app/routes/auth_routes.py \
+            backend/services/agent/app/services/agent_service.py \
+            backend/services/agent/app/workflows/react_graph.py \
+            backend/services/agent/app/utils/context_budget.py \
+            backend/services/agent/app/sandbox/manager.py \
+            backend/services/agent/app/mcp/client.py
+      - name: Run pytest
+        run: pytest backend/tests -v
+      - name: Run eval benchmark suite
+        run: python backend/evals/run_eval.py
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build

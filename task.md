@@ -215,19 +215,19 @@
 
 ## Phase 7: Extensibility (MCP), Testing & Production Hardening
 
-- [ ] **Add MCP client plugin layer**
+- [x] **Add MCP client plugin layer**
   - Add `backend/services/agent/app/mcp/client.py` using the official Python `mcp` SDK so external servers (GitHub, Postgres, Slack, Google Drive) register tools dynamically into the ReAct loop.
-- [ ] **Add sub-agent delegation tool**
+- [x] **Add sub-agent delegation tool**
   - Add `delegate_task(role, prompt)` tool that spawns an isolated child graph run with its own context window and returns only the distilled result (prevents main context bloat).
-- [ ] **Add automated test suites**
+- [x] **Add automated test suites**
   - Backend: `pytest` unit tests (tool schemas, Redis TTLs, context compaction, auth token verification) + integration tests for SSE streaming and permission pause/resume.
   - Frontend: `vitest` + React Testing Library tests for SSE parser, message state transitions, and approval card flows.
   - CI: GitHub Actions workflow running `pytest`, `npm run lint`, and `npm run build` on every PR.
-- [ ] **Add agent eval benchmark suite**
+- [x] **Add agent eval benchmark suite**
   - Track task completion rate, median tool calls per task, token/USD cost per task, and p95 time-to-first-token across a fixed set of coding, RAG, and doc-gen prompts.
-- [ ] **Add rate limiting & abuse protection**
+- [x] **Add rate limiting & abuse protection**
   - Redis sliding-window rate limits per user on `gateway` for `/api/agent/` and `/api/auth/login`.
-- [ ] **Consolidate environment docs**
+- [x] **Consolidate environment docs**
   - Keep `.env.example` synced across `gateway`, `auth`, `chat`, `agent`, and `shared` (documenting `LLM_PROVIDER`, `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_MODEL`, `AWS_ENDPOINT_URL`, etc.).
 
 ---

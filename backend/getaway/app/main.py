@@ -6,6 +6,7 @@ from app.routes.auth import router as auth_router
 from app.routes.chat import router as chat_router
 from app.routes.agent import router as agent_router
 from app.middlewares.auth_middleware import AuthMiddleware
+from app.middlewares.rate_limit import RateLimitMiddleware
 
 import uvicorn
 
@@ -14,7 +15,14 @@ app = FastAPI()
 
 
 # -----------------------------
-# Authentication middleware (Inner layer)
+# Rate limiting (Innermost layer - uses user_id from AuthMiddleware)
+# -----------------------------
+
+app.add_middleware(RateLimitMiddleware)
+
+
+# -----------------------------
+# Authentication middleware
 # -----------------------------
 
 app.add_middleware(AuthMiddleware)
