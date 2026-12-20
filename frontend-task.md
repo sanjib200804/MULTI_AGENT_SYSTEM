@@ -106,7 +106,7 @@
 
 ## Milestone D: Differentiators (team board, timeline/branches, spec stepper, brain)
 
-- [ ] D1 (P1, L) Agent Team Kanban Board & Per-Agent Chat Drawer
+- [x] D1 (P1, L) Agent Team Kanban Board & Per-Agent Chat Drawer
   - Why: Visualize multi-agent coordination, handoffs, and blockers live.
   - Files: `frontend/src/features/team/TeamBoard.tsx`, `frontend/src/features/team/AgentDrawer.tsx`
   - Acceptance criteria: Kanban (`Backlog` / `Running` / `Blocked` / `Review` / `Done`), avatars, handoff arrows, blockers, per-agent chat drawer.
