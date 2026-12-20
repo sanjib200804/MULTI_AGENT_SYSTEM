@@ -278,7 +278,7 @@ S = <½ day · M = 1–2 days · L = 3+ days
   - Tests: Unit test verifying test-generation prompt triggered only on repaired failures.
   - Depends on: T32
 
-- [ ] T39 (P2, M) **One-Click Ship** (preview deploy per branch to Vercel/Render/Docker + rollback)
+- [x] T39 (P2, M) **One-Click Ship** (preview deploy per branch to Vercel/Render/Docker + rollback)
   - Why: Closes the loop from idea to live URL.
   - Files/areas: `backend/services/agent/app/deploy/`, `frontend/src/components/workspace/DeployModal.jsx`
   - Acceptance criteria: Deploy verified branch, display live preview URL, and support one-click rollback to prior SHA.
