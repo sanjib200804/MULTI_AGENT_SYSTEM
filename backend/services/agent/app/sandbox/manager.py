@@ -44,6 +44,8 @@ class SandboxManager:
         self.base_dir.mkdir(parents=True, exist_ok=True)
         self.mode = os.getenv("SANDBOX_MODE", "local").strip().lower()
         self.docker_image = os.getenv("SANDBOX_DOCKER_IMAGE", "agentra-sandbox:latest")
+        self.manager_url = (os.getenv("SANDBOX_MANAGER_URL") or "http://sandbox-manager:8004").rstrip("/")
+        self.manager_token = os.getenv("SANDBOX_MANAGER_TOKEN") or "dev-sandbox-token"
 
     def get_workspace_root(self, workspace_id: str) -> Path:
         safe_id = sanitize_workspace_id(workspace_id)
@@ -73,6 +75,20 @@ class SandboxManager:
         started = time.perf_counter()
 
         try:
+            if self.mode == "daemon":
+                import httpx
+
+                res = httpx.post(
+                    f"{self.manager_url}/sandboxes/{sanitize_workspace_id(workspace_id)}/exec",
+                    headers={"X-Sandbox-Token": self.manager_token},
+                    json={"command": command, "timeout_s": timeout},
+                    timeout=timeout + 10,
+                )
+                res.raise_for_status()
+                data = res.json()
+                data["stdout"] = truncate_output(data.get("stdout", ""))
+                data["stderr"] = truncate_output(data.get("stderr", ""))
+                return data
             if self.mode == "docker":
                 cmd = [
                     "docker",
@@ -163,6 +179,49 @@ class SandboxManager:
             ContentType="application/gzip",
         )
         return {"ok": True, "storage_key": key, "size_bytes": len(data)}
+
+    def restore_snapshot(self, workspace_id: str, version: int = 1) -> dict[str, Any]:
+        """Download tar.gz snapshot from S3/MinIO and extract safely into workspace root."""
+        bucket = os.getenv("AWS_BUCKET_NAME")
+        if not bucket:
+            return {"ok": False, "error": "AWS_BUCKET_NAME is not configured"}
+
+        from config.s3 import s3
+
+        root = self.get_workspace_root(workspace_id)
+        safe_id = sanitize_workspace_id(workspace_id)
+        key = f"workspaces/{safe_id}/snapshot-v{version}.tar.gz"
+        obj = s3.get_object(Bucket=bucket, Key=key)
+        data = obj["Body"].read()
+        with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tar:
+            tar.extractall(path=root, filter="data")
+        return {"ok": True, "storage_key": key, "restored_bytes": len(data)}
+
+    def stream_command(
+        self,
+        workspace_id: str,
+        command: str,
+        timeout_s: int = DEFAULT_TIMEOUT_S,
+    ):
+        """Yield incremental output lines from a command inside the workspace."""
+        root = self.get_workspace_root(workspace_id)
+        timeout = max(1, min(int(timeout_s or DEFAULT_TIMEOUT_S), MAX_TIMEOUT_S))
+        proc = subprocess.Popen(
+            command,
+            shell=True,
+            cwd=str(root),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+        )
+        try:
+            if proc.stdout:
+                for line in proc.stdout:
+                    yield line.rstrip("\r\n")
+            proc.wait(timeout=timeout)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
 
 
 sandbox_manager = SandboxManager()

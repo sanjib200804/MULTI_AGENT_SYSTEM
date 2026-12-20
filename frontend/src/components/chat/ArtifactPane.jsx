@@ -9,6 +9,7 @@ import {
   Check,
   FileCode,
 } from "lucide-react";
+import DiffViewer from "./DiffViewer";
 
 function buildPreviewDoc(artifact) {
   const files = artifact?.files || [];
@@ -101,7 +102,7 @@ export default function ArtifactPane({
   };
 
   return (
-    <aside className="hidden lg:flex w-[44%] min-w-[380px] max-w-[680px] h-screen flex-col border-l border-slate-200 dark:border-white/10 bg-white dark:bg-zinc-950 z-30 shrink-0">
+    <aside className="fixed inset-0 lg:static flex w-full lg:w-[44%] lg:min-w-[380px] lg:max-w-[680px] h-screen flex-col border-l border-slate-200 dark:border-white/10 bg-white dark:bg-zinc-950 z-40 lg:z-30 shrink-0">
       {/* Header */}
       <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-200 dark:border-white/10">
         <div className="min-w-0">
@@ -231,29 +232,13 @@ export default function ArtifactPane({
       )}
 
       {tab === "diff" && (
-        <div className="flex-1 overflow-auto bg-[#100c1e] text-[11px] font-mono leading-5 custom-scrollbar p-2">
+        <div className="flex-1 overflow-auto bg-[#100c1e]">
           {!prevArtifact && (
-            <p className="px-2 py-1 text-zinc-400 text-[10px]">
+            <p className="px-3 pt-2 text-zinc-400 text-[10px] font-mono">
               Showing initial version (no previous version to compare).
             </p>
           )}
-          {diffRows.map((row, idx) => (
-            <div
-              key={idx}
-              className={`px-2 whitespace-pre ${
-                row.kind === "add"
-                  ? "bg-emerald-500/20 text-emerald-200"
-                  : row.kind === "del"
-                  ? "bg-rose-500/20 text-rose-200"
-                  : "text-zinc-400"
-              }`}
-            >
-              <span className="inline-block w-4 select-none opacity-70">
-                {row.kind === "add" ? "+" : row.kind === "del" ? "-" : " "}
-              </span>
-              {row.text}
-            </div>
-          ))}
+          <DiffViewer prevText={prevCode} nextText={currentCode} />
         </div>
       )}
     </aside>

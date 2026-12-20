@@ -1,6 +1,9 @@
+import difflib
 import json
 import os
 import re
+import shutil
+import subprocess
 from pathlib import Path
 from langchain_core.tools import tool
 
@@ -58,8 +61,9 @@ def edit_file(
     path: str,
     target: str,
     replacement: str,
+    replace_all: bool = False,
 ) -> str:
-    """Replace an exact string inside a workspace file (safer and smaller than rewriting the whole file)."""
+    """Replace an exact string inside a workspace file and return a unified diff preview."""
     try:
         file_path = sandbox_manager.resolve_path(workspace_id, path)
         if not file_path.exists() or not file_path.is_file():
@@ -69,13 +73,27 @@ def edit_file(
         count = original.count(target)
         if count == 0:
             return json.dumps({"ok": False, "error": "Target text not found in file"})
+        if count > 1 and not replace_all:
+            return json.dumps({
+                "ok": False,
+                "error": f"Target text matched {count} times; provide more context or set replace_all=True",
+            })
 
-        updated = original.replace(target, replacement)
+        updated = original.replace(target, replacement) if replace_all else original.replace(target, replacement, 1)
         file_path.write_text(updated, encoding="utf-8")
+        diff_text = "".join(
+            difflib.unified_diff(
+                original.splitlines(keepends=True),
+                updated.splitlines(keepends=True),
+                fromfile=f"a/{path}",
+                tofile=f"b/{path}",
+            )
+        )
         return json.dumps({
             "ok": True,
             "path": path,
-            "replacements": count,
+            "replacements": count if replace_all else 1,
+            "diff": truncate_output(diff_text),
         })
     except Exception as err:
         return json.dumps({"ok": False, "error": str(err)})
@@ -113,9 +131,31 @@ def list_files(workspace_id: str, path: str = ".", max_depth: int = 3) -> str:
 
 @tool
 def search_code(workspace_id: str, pattern: str, glob: str = "*") -> str:
-    """Search workspace files for a regex pattern and return matching lines."""
+    """Search workspace files for a regex pattern using ripgrep (with Python fallback)."""
     try:
         root = sandbox_manager.get_workspace_root(workspace_id)
+        rg_bin = shutil.which("rg")
+        if rg_bin:
+            cmd = [rg_bin, "--json", "--max-count", "100", "-g", glob or "*", pattern, str(root)]
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
+            matches = []
+            for line in proc.stdout.splitlines():
+                try:
+                    ev = json.loads(line)
+                except Exception:
+                    continue
+                if ev.get("type") == "match":
+                    data = ev.get("data") or {}
+                    rel = str(Path(data["path"]["text"]).relative_to(root)).replace("\\", "/")
+                    matches.append({
+                        "path": rel,
+                        "line": data.get("line_number"),
+                        "text": (data.get("lines", {}).get("text") or "").rstrip("\r\n")[:200],
+                    })
+                    if len(matches) >= 100:
+                        return json.dumps({"ok": True, "matches": matches, "truncated": True, "engine": "rg"})
+            return json.dumps({"ok": True, "matches": matches, "truncated": False, "engine": "rg"})
+
         compiled = re.compile(pattern)
         matches = []
         for file_path in root.rglob(glob or "*"):

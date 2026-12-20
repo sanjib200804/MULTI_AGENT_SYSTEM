@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     CORS_ORIGINS: str = "http://localhost:5173,http://localhost:5174,http://localhost:3000"
     COOKIE_SECURE: bool = False
     COOKIE_SAMESITE: str = "lax"
+    REDIS_URL: str = "redis://localhost:6379"
 
 settings = Settings()
 

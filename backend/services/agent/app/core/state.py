@@ -30,6 +30,9 @@ class AgentState(TypedDict, total=False):
     tool_ledger: list[ToolLedgerEntry]
     images: list[Any]
     artifacts: list[dict[str, Any]]
+    plan: list[dict[str, Any]]
+    repair_attempts: int
+    verification_report: dict[str, Any]
     iteration: int
     max_iterations: int
     status: str

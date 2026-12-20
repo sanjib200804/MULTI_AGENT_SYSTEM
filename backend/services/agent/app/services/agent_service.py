@@ -42,8 +42,22 @@ AGENT_NODE_NAMES = {
 }
 
 
+async def _post_chat_run_event(method: str, path: str, user_id: str, payload: dict) -> None:
+    """Best-effort persistence of agent_runs / tool_calls to chat-service."""
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            await client.request(
+                method=method,
+                url=f"{settings.CHAT_SERVICE}{path}",
+                headers={"X-User-Id": str(user_id)},
+                json=payload,
+            )
+    except Exception as err:
+        log_event("run.persist_warning", path=path, error=str(err))
+
+
 def _get_active_graph():
-    mode = (os.getenv("AGENT_MODE") or getattr(settings, "AGENT_MODE", "legacy") or "legacy").strip().lower()
+    mode = (os.getenv("AGENT_MODE") or getattr(settings, "AGENT_MODE", "react") or "react").strip().lower()
     if mode == "react":
         from workflows.react_graph import react_graph
         return react_graph, True
@@ -115,6 +129,7 @@ async def agent(
 
             response = await client.post(
                 f"{settings.CHAT_SERVICE}/chat/save-message",
+                headers={"X-User-Id": str(user_id)},
                 json={
                     "conversationId": conversation_id,
                     "role": "user",
@@ -142,13 +157,21 @@ async def agent(
             }
 
         try:
-            result = await graph.ainvoke({
+            active_graph, is_react = _get_active_graph()
+            input_state = {
                 "prompt": prompt,
                 "conversation_id": conversation_id,
                 "agent": selected_agent,
                 "user_id": user_id,
                 "file": file_dict
-            })
+            }
+            if is_react:
+                result = await active_graph.ainvoke(
+                    input_state,
+                    config={"configurable": {"thread_id": conversation_id}},
+                )
+            else:
+                result = await active_graph.ainvoke(input_state)
             ai_text = _extract_text(result.get("ai_response", ""))
             images = result.get("images", [])
             artifacts = result.get("artifacts", [])
@@ -198,6 +221,7 @@ async def agent(
             async with httpx.AsyncClient(timeout=30.0) as client:
                 response = await client.post(
                     f"{settings.CHAT_SERVICE}/chat/save-message",
+                    headers={"X-User-Id": str(user_id)},
                     json={
                         "conversationId": conversation_id,
                         "role": "assistant",
@@ -291,11 +315,23 @@ async def stream_agent(
         conversation_id=conversation_id,
         provider=provider,
     )
+    await _post_chat_run_event(
+        "POST",
+        "/chat/runs",
+        user_id,
+        {
+            "run_id": run_id,
+            "conversation_id": conversation_id,
+            "model": provider,
+            "status": "running",
+        },
+    )
 
     try:
         async with httpx.AsyncClient(timeout=30.0) as client:
             response = await client.post(
                 f"{settings.CHAT_SERVICE}/chat/save-message",
+                headers={"X-User-Id": str(user_id)},
                 json={
                     "conversationId": conversation_id,
                     "role": "user",
@@ -334,7 +370,9 @@ async def stream_agent(
             else active_graph.astream_events(input_state, version="v2")
         )
         async for event in event_stream:
-            if is_disconnected and await is_disconnected():
+            from routes.agent_route import STOPPED_RUNS
+            if (is_disconnected and await is_disconnected()) or (run_id in STOPPED_RUNS):
+                STOPPED_RUNS.discard(run_id)
                 cancelled = True
                 log_event(
                     "run.cancelled",
@@ -385,6 +423,26 @@ async def stream_agent(
                     1,
                 )
                 ok = '"ok": false' not in preview.lower()
+                if ev_name == "update_plan" and ok:
+                    try:
+                        import json as _json
+                        parsed_plan = _json.loads(str(getattr(raw_out, "content", raw_out) or "{}"))
+                        if isinstance(parsed_plan, dict) and isinstance(parsed_plan.get("plan"), list):
+                            yield format_sse("plan.update", steps=parsed_plan["plan"])
+                    except Exception:
+                        pass
+                await _post_chat_run_event(
+                    "POST",
+                    f"/chat/runs/{run_id}/tool-calls",
+                    user_id,
+                    {
+                        "conversation_id": conversation_id,
+                        "name": ev_name,
+                        "result_json": {"preview": preview},
+                        "status": "ok" if ok else "error",
+                        "duration_ms": duration_ms,
+                    },
+                )
                 yield format_sse(
                     "tool.result",
                     call_id=tool_call_id,
@@ -447,6 +505,7 @@ async def stream_agent(
                 async with httpx.AsyncClient(timeout=30.0) as client:
                     response = await client.post(
                         f"{settings.CHAT_SERVICE}/chat/save-message",
+                        headers={"X-User-Id": str(user_id)},
                         json={
                             "conversationId": conversation_id,
                             "role": "assistant",
@@ -481,6 +540,17 @@ async def stream_agent(
                 log_event("token.consume_warning", run_id=run_id, error=str(consume_err))
 
         if not cancelled:
+            await _post_chat_run_event(
+                "PATCH",
+                f"/chat/runs/{run_id}",
+                user_id,
+                {
+                    "status": "completed",
+                    "input_tokens": input_tokens,
+                    "output_tokens": output_tokens,
+                    "cost_usd": 0.0,
+                },
+            )
             log_event(
                 "run.completed",
                 run_id=run_id,

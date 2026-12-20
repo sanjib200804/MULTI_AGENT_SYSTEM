@@ -5,7 +5,7 @@ class Settings(BaseSettings):
        model_config = SettingsConfigDict(env_file=('.env.example', '.env'), extra='ignore')
 
        LLM_PROVIDER:str = "openai"
-       AGENT_MODE:str = "legacy"
+       AGENT_MODE:str = "react"
        OPENAI_API_KEY:str | None = None
        OPENAI_BASE_URL:str | None = None
        OPENAI_MODEL:str = "gpt-4o-mini"
@@ -15,6 +15,7 @@ class Settings(BaseSettings):
        CHAT_SERVICE :str
        REDIS_URL :str = "redis://localhost:6379"
        AUTH_SERVICE :str
+       DATABASE_URL:str | None = None
        TAVILY_API_KEY:str | None = None
        OPENROUTER_API_KEY:str | None = None
 

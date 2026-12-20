@@ -18,7 +18,10 @@ langchain-groq
 langchain-mistralai
 langchain-text-splitters
 langgraph
+langgraph-checkpoint-postgres
+psycopg[binary]
 langchain-google-genai
 langchain-openai
 langchain-qdrant
 python-multipart
+mcp

@@ -5,7 +5,7 @@ services:
     restart: always
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-2004}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
       POSTGRES_DB: ${POSTGRES_DB:-Agentra_db}
     ports:
       - "5432:5432"
@@ -59,9 +59,9 @@ services:
       - "8001:8001"
     environment:
       - PORT=8001
-      - DATABASE_URL=postgresql+psycopg2://postgres:${POSTGRES_PASSWORD:-2004}@postgres:5432/${POSTGRES_DB:-Agentra_db}
+      - DATABASE_URL=postgresql+psycopg2://postgres:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@postgres:5432/${POSTGRES_DB:-Agentra_db}
       - REDIS_URL=redis://redis:6379
-      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-DN48wjkTjoL2dEmoBCrY9qE5nYP8ZAt9c0Fd6nPyiE4=}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:?JWT_SECRET_KEY must be set}
       - JWT_ALGORITHM=HS256
       - ACCESS_TOKEN_EXPIRE_MINUTES=15
       - REFRESH_TOKEN_EXPIRE_DAYS=7
@@ -79,11 +79,24 @@ services:
       - "8002:8002"
     environment:
       - PORT=8002
-      - DATABASE_URL=postgresql+psycopg2://postgres:${POSTGRES_PASSWORD:-2004}@postgres:5432/${POSTGRES_DB:-Agentra_db}
+      - DATABASE_URL=postgresql+psycopg2://postgres:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@postgres:5432/${POSTGRES_DB:-Agentra_db}
       - REDIS_URL=redis://redis:6379
     depends_on:
       - postgres
       - redis
+
+  sandbox-manager:
+    build:
+      context: ./backend/services/sandbox_manager
+    container_name: agentra_sandbox_manager
+    restart: always
+    ports:
+      - "8004:8004"
+    environment:
+      - SANDBOX_MANAGER_TOKEN=${SANDBOX_MANAGER_TOKEN:-dev-sandbox-token}
+      - SANDBOX_DOCKER_IMAGE=${SANDBOX_DOCKER_IMAGE:-agentra-sandbox:latest}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
 
   agent-service:
     build:
@@ -94,6 +107,9 @@ services:
       - "8003:8003"
     environment:
       - PORT=8003
+      - SANDBOX_MODE=daemon
+      - SANDBOX_MANAGER_URL=http://sandbox-manager:8004
+      - SANDBOX_MANAGER_TOKEN=${SANDBOX_MANAGER_TOKEN:-dev-sandbox-token}
       - CHAT_SERVICE=http://chat-service:8002
       - AUTH_SERVICE=http://auth-service:8001
       - REDIS_URL=redis://redis:6379
@@ -126,13 +142,15 @@ services:
       - AUTH_SERVICE_URL=http://auth-service:8001
       - CHAT_SERVICE_URL=http://chat-service:8002
       - AGENT_SERVICE_URL=http://agent-service:8003
-      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-DN48wjkTjoL2dEmoBCrY9qE5nYP8ZAt9c0Fd6nPyiE4=}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:?JWT_SECRET_KEY must be set}
       - JWT_ALGORITHM=HS256
       - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:5173,http://localhost:5174,http://localhost:80}
+      - REDIS_URL=redis://redis:6379
     depends_on:
       - auth-service
       - chat-service
       - agent-service
+      - redis
 
   frontend:
     build:

@@ -60,8 +60,26 @@ class SaveMessageRequest(BaseModel):
 )
 async def save_message(
     data: SaveMessageRequest,
+    user_id: UUID = Depends(get_current_user_id),
     db: Session = Depends(get_db)
 ):
+    conv_service = ConversationService(db)
+    try:
+        conv_service.get_conversation(
+            conversation_id=data.conversationId,
+            user_id=user_id,
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(e)
+        )
+    except PermissionError as e:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=str(e)
+        )
+
     message_repo = MessageRepository(db)
     try:
         message = message_repo.create(
@@ -381,8 +399,26 @@ async def delete_message(
 )
 async def get_messages_by_conversation_id(
     conversation_id: UUID,
+    user_id: UUID = Depends(get_current_user_id),
     db: Session = Depends(get_db)
 ):
+    conv_service = ConversationService(db)
+    try:
+        conv_service.get_conversation(
+            conversation_id=conversation_id,
+            user_id=user_id,
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(e)
+        )
+    except PermissionError as e:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=str(e)
+        )
+
     service = MessageService(db)
     messages = service.message_repository.get_by_conversation_id(conversation_id)
     return [MessageResponse.model_validate(m) for m in messages]
@@ -461,6 +497,156 @@ async def get_conversation_artifacts(
             "created_at": a.created_at.isoformat() if a.created_at else None,
         }
         for a in artifacts
+    ]
+
+
+class AgentRunCreateRequest(BaseModel):
+    run_id: str
+    conversation_id: UUID
+    model: str | None = None
+    status: str = "running"
+
+
+class AgentRunUpdateRequest(BaseModel):
+    status: str
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cost_usd: float = 0.0
+
+
+class ToolCallCreateRequest(BaseModel):
+    conversation_id: UUID
+    name: str
+    args_json: dict | None = None
+    result_json: dict | None = None
+    status: str = "ok"
+    duration_ms: float | None = None
+
+
+@router.post("/runs", status_code=status.HTTP_201_CREATED)
+async def create_agent_run(
+    data: AgentRunCreateRequest,
+    user_id: UUID = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    from app.models.agent_run_model import AgentRunModel
+
+    conv_service = ConversationService(db)
+    try:
+        conv_service.get_conversation(conversation_id=data.conversation_id, user_id=user_id)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+    except PermissionError as e:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
+
+    run = AgentRunModel(
+        run_id=data.run_id,
+        conversation_id=data.conversation_id,
+        model=data.model,
+        status=data.status,
+    )
+    db.add(run)
+    db.commit()
+    db.refresh(run)
+    return {"id": str(run.id), "run_id": run.run_id, "status": run.status}
+
+
+@router.patch("/runs/{run_id}")
+async def update_agent_run(
+    run_id: str,
+    data: AgentRunUpdateRequest,
+    user_id: UUID = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    from datetime import datetime, timezone
+    from app.models.agent_run_model import AgentRunModel
+
+    run = db.query(AgentRunModel).filter(AgentRunModel.run_id == run_id).first()
+    if not run:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Run not found")
+
+    conv_service = ConversationService(db)
+    try:
+        conv_service.get_conversation(conversation_id=run.conversation_id, user_id=user_id)
+    except PermissionError as e:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
+
+    run.status = data.status
+    run.input_tokens = data.input_tokens
+    run.output_tokens = data.output_tokens
+    run.cost_usd = data.cost_usd
+    if data.status in {"completed", "error", "cancelled"}:
+        run.finished_at = datetime.now(timezone.utc)
+    db.commit()
+    return {"run_id": run.run_id, "status": run.status}
+
+
+@router.post("/runs/{run_id}/tool-calls", status_code=status.HTTP_201_CREATED)
+async def create_tool_call(
+    run_id: str,
+    data: ToolCallCreateRequest,
+    user_id: UUID = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    from app.models.agent_run_model import ToolCallModel
+
+    conv_service = ConversationService(db)
+    try:
+        conv_service.get_conversation(conversation_id=data.conversation_id, user_id=user_id)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+    except PermissionError as e:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
+
+    tc = ToolCallModel(
+        run_id=run_id,
+        name=data.name,
+        args_json=data.args_json or {},
+        result_json=data.result_json or {},
+        status=data.status,
+        duration_ms=data.duration_ms,
+    )
+    db.add(tc)
+    db.commit()
+    db.refresh(tc)
+    return {"id": str(tc.id), "run_id": tc.run_id, "name": tc.name, "status": tc.status}
+
+
+@router.get("/conversations/{conversation_id}/runs")
+async def list_conversation_runs(
+    conversation_id: UUID,
+    user_id: UUID = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    from app.models.agent_run_model import AgentRunModel
+
+    conv_service = ConversationService(db)
+    try:
+        conv_service.get_conversation(conversation_id=conversation_id, user_id=user_id)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+    except PermissionError as e:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
+
+    runs = (
+        db.query(AgentRunModel)
+        .filter(AgentRunModel.conversation_id == conversation_id)
+        .order_by(AgentRunModel.started_at.desc())
+        .all()
+    )
+    return [
+        {
+            "id": str(r.id),
+            "run_id": r.run_id,
+            "status": r.status,
+            "model": r.model,
+            "input_tokens": r.input_tokens,
+            "output_tokens": r.output_tokens,
+            "cost_usd": r.cost_usd,
+            "started_at": r.started_at.isoformat() if r.started_at else None,
+            "finished_at": r.finished_at.isoformat() if r.finished_at else None,
+        }
+        for r in runs
     ]
 
 

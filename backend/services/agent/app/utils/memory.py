@@ -1,7 +1,7 @@
 from shared.redis.rediss import redis_client
 from utils.get_messages import get_messages
 import json
-async def get_Memory(conversationId:str):
+async def get_Memory(conversationId:str, user_id:str | None = None):
     key = f'messages-{conversationId}'
 
     cached = await redis_client.get(key)
@@ -9,7 +9,7 @@ async def get_Memory(conversationId:str):
     if cached:
         return json.loads(cached)
 
-    messages = await get_messages(conversationId)
+    messages = await get_messages(conversationId, user_id=user_id)
     
     if messages is None:
         messages = []

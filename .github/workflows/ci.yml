@@ -15,7 +15,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install test dependencies
-        run: pip install pytest langchain-core pydantic pydantic-settings
+        run: pip install pytest pytest-asyncio ruff langchain-core pydantic pydantic-settings httpx fastapi redis sqlalchemy
+      - name: Lint with ruff
+        run: ruff check backend/getaway/app backend/services/chat/app/routes/chat_router.py backend/services/agent/app/workflows/react_graph.py backend/services/agent/app/sandbox/manager.py backend/services/agent/app/mcp/client.py backend/tests
       - name: Compile Python modules
         run: |
           python -m py_compile \
@@ -48,4 +50,5 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - run: npm run lint
       - run: npm run build
