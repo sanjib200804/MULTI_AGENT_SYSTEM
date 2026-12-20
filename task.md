@@ -185,7 +185,7 @@ S = <½ day · M = 1–2 days · L = 3+ days
   - Tests: WebSocket echo smoke test.
   - Depends on: T16
 
-- [ ] T26 (P1, S) Add Model Selector, live token/cost/context-usage meter, and keyboard shortcuts
+- [x] T26 (P1, S) Add Model Selector, live token/cost/context-usage meter, and keyboard shortcuts
   - Why: Users have no visibility into context fill %, estimated USD cost, or active model.
   - Files/areas: `frontend/src/components/chat/UsageMeter.jsx`, `frontend/src/components/chat/ModelSelector.jsx`, `frontend/src/pages/Chat.jsx`
   - Acceptance criteria: Shows context %, run USD estimate, model dropdown, and shortcuts (`Cmd/Ctrl+K`, `Esc` stop).
