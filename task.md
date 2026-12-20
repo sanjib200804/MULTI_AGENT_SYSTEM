@@ -257,7 +257,7 @@ S = <½ day · M = 1–2 days · L = 3+ days
   - Tests: Vitest test for inspector message payload handling.
   - Depends on: T23
 
-- [ ] T36 (P1, M) **Time Travel & Branching** (run replay, fork from checkpoint, side-by-side compare)
+- [x] T36 (P1, M) **Time Travel & Branching** (run replay, fork from checkpoint, side-by-side compare)
   - Why: Durable Postgres checkpoints unlock debugging and parallel approach comparison ("Arena Mode").
   - Files/areas: `backend/services/agent/app/routes/replay_route.py`, `frontend/src/components/chat/RunTimeline.jsx`, `frontend/src/components/chat/BranchCompare.jsx`
   - Acceptance criteria: Scrub to any checkpoint, fork new thread, compare diff/cost/verification side by side.

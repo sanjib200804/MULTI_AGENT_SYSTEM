@@ -12,6 +12,7 @@ sys.path.append(backend_dir)
 from fastapi import FastAPI
 from app.routes.agent_route import router as agent_router
 from app.routes.terminal_ws import router as terminal_ws_router
+from app.routes.replay_route import router as replay_router
 
 app = FastAPI(
     title="Agent Service",
@@ -21,6 +22,7 @@ app = FastAPI(
 
 app.include_router(agent_router)
 app.include_router(terminal_ws_router)
+app.include_router(replay_router)
 
 @app.get("/health")
 async def health_check():
