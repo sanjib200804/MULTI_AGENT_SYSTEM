@@ -214,7 +214,7 @@ S = <½ day · M = 1–2 days · L = 3+ days
   - Tests: Unit test asserting span structure and trace propagation.
   - Depends on: T8
 
-- [ ] T30 (P1, L) Add Teams/Workspaces RBAC, API keys, and billing usage hooks
+- [x] T30 (P1, L) Add Teams/Workspaces RBAC, API keys, and billing usage hooks
   - Why: Needed for multi-tenant SaaS adoption beyond individual Firebase accounts.
   - Files/areas: `backend/services/auth/`, `backend/services/chat/`
   - Acceptance criteria: Org/workspace membership roles, scoped API keys for headless calls, webhook hook for usage metering.
