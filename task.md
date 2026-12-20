@@ -250,7 +250,7 @@ S = <½ day · M = 1–2 days · L = 3+ days
   - Tests: Unit tests for routing matrix and budget downgrade.
   - Depends on: T8
 
-- [ ] T35 (P1, M) **Click-to-Edit Preview** (inspector script + source-map lookup + inline edit prompt)
+- [x] T35 (P1, M) **Click-to-Edit Preview** (inspector script + source-map lookup + inline edit prompt)
   - Why: Lets users point directly at rendered UI elements and request targeted edits.
   - Files/areas: `frontend/src/components/chat/ArtifactPane.jsx`, `frontend/src/utils/previewInspector.js`, `backend/services/agent/app/workflows/react_graph.py`
   - Acceptance criteria: Clicking an element in preview captures selector/text/source file hint and routes edit to the exact component.
