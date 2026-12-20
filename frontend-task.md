@@ -163,7 +163,7 @@
 
 ## Milestone F: Polish (a11y, performance, mobile, tests, docs)
 
-- [ ] F1 (P0, M) Accessibility, Security & Performance Pass
+- [x] F1 (P0, M) Accessibility, Security & Performance Pass
   - Why: Meet WCAG AA, sanitize outputs, and hit Lighthouse Performance ≥ 90.
   - Files: `frontend/src/**/*`
   - Acceptance criteria: WCAG AA contrast, focus trapping, ARIA live regions, sanitized markdown, sandboxed preview iframe, Lighthouse ≥ 90.
