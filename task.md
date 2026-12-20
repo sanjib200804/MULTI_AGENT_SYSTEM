@@ -264,7 +264,7 @@ S = <½ day · M = 1–2 days · L = 3+ days
   - Tests: Integration test for fork-from-checkpoint divergence.
   - Depends on: T7, T32
 
-- [ ] T37 (P1, M) **Spec-Driven Flow** (Idea → PRD → Architecture → Task Graph → Code → Tests with gates)
+- [x] T37 (P1, M) **Spec-Driven Flow** (Idea → PRD → Architecture → Task Graph → Code → Tests with gates)
   - Why: Adds requirement-to-line traceability with human approval at every gate.
   - Files/areas: `backend/services/chat/app/models/spec_model.py`, `backend/services/agent/app/workflows/spec_graph.py`, `frontend/src/components/spec/SpecStepper.jsx`
   - Acceptance criteria: Gated stages pause with `interrupt()`, tag tasks/diffs with `REQ-ID`, and verify all requirements have passing tests.
